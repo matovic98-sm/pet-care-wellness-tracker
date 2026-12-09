@@ -247,3 +247,123 @@ def delete_activity(activity_id):
 
     flash("Care activity deleted successfully!")
     return redirect(url_for("main.view_activities"))
+
+
+@main.route("/observations/add", methods=["GET", "POST"])
+def add_observation():
+    db = get_db()
+
+    pets = db.execute(
+        "SELECT * FROM pets ORDER BY name"
+    ).fetchall()
+
+    if not pets:
+        flash("Please add a pet profile before recording an observation.")
+        return redirect(url_for("main.home"))
+
+    if request.method == "POST":
+        pet_id = request.form.get("pet_id")
+        observation_date = request.form.get("observation_date", "").strip()
+        category = request.form.get("category", "").strip()
+        description = request.form.get("description", "").strip()
+
+        pet = db.execute(
+            "SELECT id FROM pets WHERE id = ?",
+            (pet_id,)
+        ).fetchone()
+
+        if not pet:
+            flash("Please select a valid pet.")
+            return redirect(url_for("main.add_observation"))
+
+        if not observation_date or not category or not description:
+            flash("Please complete all required fields.")
+            return redirect(url_for("main.add_observation"))
+
+        db.execute("""
+            INSERT INTO wellness_observations
+            (pet_id, observation_date, category, description)
+            VALUES (?, ?, ?, ?)
+        """, (pet_id, observation_date, category, description))
+
+        db.commit()
+        flash("Wellness observation recorded successfully!")
+        return redirect(url_for("main.view_observations"))
+
+    return render_template("add_observation.html", pets=pets)
+
+@main.route("/observations")
+def view_observations():
+    db = get_db()
+
+    observations = db.execute("""
+        SELECT wellness_observations.*, pets.name AS pet_name
+        FROM wellness_observations
+        JOIN pets ON wellness_observations.pet_id = pets.id
+        ORDER BY observation_date DESC, wellness_observations.id DESC
+    """).fetchall()
+
+    return render_template(
+        "observations.html",
+        observations=observations
+    )
+@main.route("/observations/edit/<int:observation_id>", methods=["GET", "POST"])
+def edit_observation(observation_id):
+    db = get_db()
+
+    observation = db.execute("""
+        SELECT wellness_observations.*, pets.name AS pet_name
+        FROM wellness_observations
+        JOIN pets ON wellness_observations.pet_id = pets.id
+        WHERE wellness_observations.id = ?
+    """, (observation_id,)).fetchone()
+
+    if observation is None:
+        flash("Observation not found.")
+        return redirect(url_for("main.view_observations"))
+
+    if request.method == "POST":
+        observation_date = request.form.get("observation_date", "").strip()
+        category = request.form.get("category", "").strip()
+        description = request.form.get("description", "").strip()
+
+        if not observation_date or not category or not description:
+            flash("Please complete all required fields.")
+            return redirect(url_for("main.edit_observation", observation_id=observation_id))
+
+        db.execute("""
+            UPDATE wellness_observations
+            SET observation_date = ?, category = ?, description = ?
+            WHERE id = ?
+        """, (observation_date, category, description, observation_id))
+
+        db.commit()
+        flash("Wellness observation updated successfully!")
+        return redirect(url_for("main.view_observations"))
+
+    return render_template(
+        "edit_observation.html",
+        observation=observation
+    )
+
+@main.route("/observations/delete/<int:observation_id>", methods=["POST"])
+def delete_observation(observation_id):
+    db = get_db()
+
+    observation = db.execute(
+        "SELECT id FROM wellness_observations WHERE id = ?",
+        (observation_id,)
+    ).fetchone()
+
+    if observation is None:
+        flash("Observation not found.")
+        return redirect(url_for("main.view_observations"))
+
+    db.execute(
+        "DELETE FROM wellness_observations WHERE id = ?",
+        (observation_id,)
+    )
+
+    db.commit()
+    flash("Wellness observation deleted successfully!")
+    return redirect(url_for("main.view_observations"))
