@@ -1,0 +1,40 @@
+<div class="container mt-4">
+    <h2>Record a Care Activity</h2>
+
+    <form method="POST" action="{{ url_for('main.add_activity') }}">
+        <div class="mb-3">
+            <label for="pet_id" class="form-label">Pet</label>
+            <select class="form-select" id="pet_id" name="pet_id" required>
+                <option value="">Select a pet</option>
+                {% for pet in pets %}
+                    <option value="{{ pet.id }}">{{ pet.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label for="activity_type" class="form-label">Activity Type</label>
+            <select class="form-select" id="activity_type" name="activity_type" required>
+                <option value="">Select an activity</option>
+                <option value="Feeding">Feeding</option>
+                <option value="Medication">Medication</option>
+                <option value="Grooming">Grooming</option>
+                <option value="Exercise">Exercise</option>
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label for="activity_date" class="form-label">Date</label>
+            <input type="date" class="form-control" id="activity_date" name="activity_date" required>
+        </div>
+
+        <div class="mb-3">
+            <label for="notes" class="form-label">Notes</label>
+            <textarea class="form-control" id="notes" name="notes" rows="3"
+                placeholder="Add any details about this activity"></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Save Activity</button>
+        <a href="{{ url_for('main.home') }}" class="btn btn-secondary">Cancel</a>
+    </form>
+</div>

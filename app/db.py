@@ -31,4 +31,16 @@ def init_db():
         )
     """)
 
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS care_activities (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            pet_id INTEGER NOT NULL,
+            activity_type TEXT NOT NULL,
+            activity_date TEXT NOT NULL,
+            notes TEXT,
+            FOREIGN KEY (pet_id) REFERENCES pets (id)
+                ON DELETE CASCADE
+        )
+    """)
+
     db.commit()

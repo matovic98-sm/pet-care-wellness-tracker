@@ -118,3 +118,132 @@ def edit_pet(pet_id):
         return redirect(url_for("main.home"))
 
     return render_template("edit_pet.html", pet=pet)
+
+
+@main.route("/activities/add", methods=["GET", "POST"])
+def add_activity():
+    db = get_db()
+
+    pets = db.execute(
+        "SELECT * FROM pets ORDER BY name"
+    ).fetchall()
+
+    if not pets:
+        flash("Please add a pet profile before recording an activity.")
+        return redirect(url_for("main.home"))
+
+    if request.method == "POST":
+        pet_id = request.form.get("pet_id")
+        activity_type = request.form.get("activity_type", "").strip()
+        activity_date = request.form.get("activity_date", "").strip()
+        notes = request.form.get("notes", "").strip()
+
+        pet = db.execute(
+            "SELECT id FROM pets WHERE id = ?",
+            (pet_id,)
+        ).fetchone()
+
+        if not pet:
+            flash("Please select a valid pet.")
+            return redirect(url_for("main.add_activity"))
+
+        if activity_type not in ["Feeding", "Medication", "Grooming", "Exercise"]:
+            flash("Please select a valid activity type.")
+            return redirect(url_for("main.add_activity"))
+
+        if not activity_date:
+            flash("Please enter an activity date.")
+            return redirect(url_for("main.add_activity"))
+
+        db.execute(
+            """INSERT INTO care_activities
+            (pet_id, activity_type, activity_date, notes)
+            VALUES (?, ?, ?, ?)""",
+            (pet_id, activity_type, activity_date, notes)
+        )
+        db.commit()
+
+        flash("Care activity recorded successfully!")
+        return redirect(url_for("main.view_activities"))
+
+    return render_template("add_activity.html", pets=pets)
+
+@main.route("/activities")
+def view_activities():
+    db = get_db()
+
+    activities = db.execute("""
+        SELECT care_activities.*, pets.name AS pet_name
+        FROM care_activities
+        JOIN pets ON care_activities.pet_id = pets.id
+        ORDER BY activity_date DESC, care_activities.id DESC
+    """).fetchall()
+
+    return render_template(
+        "activities.html",
+        activities=activities
+    )
+
+
+@main.route("/activities/edit/<int:activity_id>", methods=["GET", "POST"])
+def edit_activity(activity_id):
+    db = get_db()
+
+    activity = db.execute("""
+        SELECT care_activities.*, pets.name AS pet_name
+        FROM care_activities
+        JOIN pets ON care_activities.pet_id = pets.id
+        WHERE care_activities.id = ?
+    """, (activity_id,)).fetchone()
+
+    if activity is None:
+        flash("Care activity not found.")
+        return redirect(url_for("main.view_activities"))
+
+    if request.method == "POST":
+        activity_type = request.form.get("activity_type", "").strip()
+        activity_date = request.form.get("activity_date", "").strip()
+        notes = request.form.get("notes", "").strip()
+
+        if activity_type not in ["Feeding", "Medication", "Grooming", "Exercise"]:
+            flash("Please select a valid activity type.")
+            return redirect(url_for("main.edit_activity", activity_id=activity_id))
+
+        if not activity_date:
+            flash("Please enter an activity date.")
+            return redirect(url_for("main.edit_activity", activity_id=activity_id))
+
+        db.execute("""
+            UPDATE care_activities
+            SET activity_type = ?, activity_date = ?, notes = ?
+            WHERE id = ?
+        """, (activity_type, activity_date, notes, activity_id))
+
+        db.commit()
+        flash("Care activity updated successfully!")
+        return redirect(url_for("main.view_activities"))
+
+    return render_template("edit_activity.html", activity=activity)
+
+
+@main.route("/activities/delete/<int:activity_id>", methods=["POST"])
+def delete_activity(activity_id):
+    db = get_db()
+
+    activity = db.execute(
+        "SELECT id FROM care_activities WHERE id = ?",
+        (activity_id,)
+    ).fetchone()
+
+    if activity is None:
+        flash("Care activity not found.")
+        return redirect(url_for("main.view_activities"))
+
+    db.execute(
+        "DELETE FROM care_activities WHERE id = ?",
+        (activity_id,)
+    )
+    db.commit()
+
+    flash("Care activity deleted successfully!")
+    return redirect(url_for("main.view_activities"))
