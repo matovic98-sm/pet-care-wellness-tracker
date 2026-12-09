@@ -28,6 +28,15 @@
             {% endif %}
         {% endwith %}
 
+        <div class="d-flex gap-2 mb-4">
+            <a href="{{ url_for('main.add_activity') }}" class="btn btn-success">
+                Record Care Activity
+            </a>
+            <a href="{{ url_for('main.view_activities') }}" class="btn btn-outline-primary">
+                View Activity History
+            </a>
+        </div>
+
         <div class="card shadow-sm mb-5">
             <div class="card-header bg-white">
                 <h2 class="h5 mb-0">Add a Pet</h2>
