@@ -4,26 +4,31 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pet Care & Wellness Tracker</title>
+
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-<body class="bg-light">
 
-<nav class="navbar navbar-dark bg-dark">
-    <div class="container">
-        <span class="navbar-brand">Pet Care & Wellness Tracker</span>
+<body>
 
-        <div class="d-flex align-items-center gap-3">
-            <span class="text-white">
+<nav class="navbar navbar-dark">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <a class="navbar-brand" href="{{ url_for('main.home') }}">
+            <span class="brand-paw">🐾</span> Pet Care & Wellness Tracker
+        </a>
+
+        <div class="account-controls d-flex align-items-center gap-2">
+            <span class="welcome-text me-2">
                 Welcome, {{ session['username'] }}!
             </span>
 
             <a href="{{ url_for('main.update_recovery') }}"
-               class="btn btn-outline-light btn-sm">
+               class="btn btn-nav btn-sm">
                 Account Settings
             </a>
 
             <form action="{{ url_for('main.logout') }}" method="POST">
-                <button type="submit" class="btn btn-outline-light btn-sm">
+                <button type="submit" class="btn btn-nav btn-sm">
                     Log Out
                 </button>
             </form>
@@ -31,119 +36,176 @@
     </div>
 </nav>
 
-    <main class="container py-5">
-        <h1 class="mb-2">My Pets</h1>
-        <p class="text-muted mb-4">
-            Manage your pets' profiles and keep their information organized.
+<main class="container py-5">
+
+    <div class="mb-4">
+        <h1 class="page-heading mb-2">My Pets</h1>
+        <p class="section-subtitle mb-0">
+            Keep track of your pets' care, routines, and overall well-being.
         </p>
+    </div>
 
-        {% with messages = get_flashed_messages() %}
-            {% if messages %}
-                {% for message in messages %}
-                    <div class="alert alert-info">{{ message }}</div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-success mb-4">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
 
-        <div class="d-flex gap-2 mb-4">
-            <a href="{{ url_for('main.add_activity') }}" class="btn btn-success">
-                Record Care Activity
-            </a>
-            <a href="{{ url_for('main.view_activities') }}" class="btn btn-outline-primary">
-                View Activity History
-            </a>
+    <section class="mb-5">
+        <h2 class="h4 section-title mb-3">Quick Access</h2>
 
-            <a href="{{ url_for('main.add_observation') }}" class="btn btn-success">
-                Record Observation
-            </a>
-            <a href="{{ url_for('main.view_observations') }}" class="btn btn-outline-primary">
-                Wellness Journal
-            </a>
-        </div>
-
-        <div class="card shadow-sm mb-5">
-            <div class="card-header bg-white">
-                <h2 class="h5 mb-0">Add a Pet</h2>
+        <div class="row g-3">
+            <div class="col-md-6 col-lg-3">
+                <a href="{{ url_for('main.add_activity') }}" class="quick-action">
+                    <span class="action-icon">＋</span>
+                    <span class="action-title">Record Care Activity</span>
+                    <p class="action-description">
+                        Add a feeding, medication, grooming, or exercise record.
+                    </p>
+                </a>
             </div>
 
-            <div class="card-body">
-                <form action="{{ url_for('main.add_pet') }}" method="POST">
-                    <div class="row g-3">
+            <div class="col-md-6 col-lg-3">
+                <a href="{{ url_for('main.view_activities') }}" class="quick-action">
+                    <span class="action-icon">📋</span>
+                    <span class="action-title">Activity History</span>
+                    <p class="action-description">
+                        Review your pets' recorded care activities.
+                    </p>
+                </a>
+            </div>
 
-                        <div class="col-md-6">
-                            <label for="name" class="form-label">Pet Name *</label>
-                            <input type="text" class="form-control"
-                                   id="name" name="name" required>
-                        </div>
+            <div class="col-md-6 col-lg-3">
+                <a href="{{ url_for('main.add_observation') }}" class="quick-action">
+                    <span class="action-icon">＋</span>
+                    <span class="action-title">Record Observation</span>
+                    <p class="action-description">
+                        Write down behavior changes and wellness observations.
+                    </p>
+                </a>
+            </div>
 
-                        <div class="col-md-6">
-                            <label for="animal_type" class="form-label">Animal Type *</label>
-                            <select class="form-select" id="animal_type"
-                                    name="animal_type" required>
-                                <option value="">Select an animal</option>
-                                <option>Dog</option>
-                                <option>Cat</option>
-                                <option>Bird</option>
-                                <option>Fish</option>
-                                <option>Reptile</option>
-                                <option>Small Mammal</option>
-                                <option>Other</option>
-                            </select>
-                        </div>
+            <div class="col-md-6 col-lg-3">
+                <a href="{{ url_for('main.view_observations') }}" class="quick-action">
+                    <span class="action-icon">♡</span>
+                    <span class="action-title">Wellness Journal</span>
+                    <p class="action-description">
+                        Review your pets' wellness notes and observations.
+                    </p>
+                </a>
+            </div>
+        </div>
+    </section>
 
-                        <div class="col-md-6">
-                            <label for="breed" class="form-label">Breed</label>
-                            <input type="text" class="form-control"
-                                   id="breed" name="breed">
-                        </div>
+    <section class="card section-card mb-5">
+        <div class="card-header">
+            <h2 class="h5 section-title mb-1">Add a Pet</h2>
+            <p class="section-subtitle small mb-0">
+                Create a profile to start organizing your pet's information.
+            </p>
+        </div>
 
-                        <div class="col-md-3">
-                            <label for="age" class="form-label">Age (years)</label>
-                            <input type="number" class="form-control"
-                                   id="age" name="age" min="0" step="0.1">
-                        </div>
+        <div class="card-body">
+            <form action="{{ url_for('main.add_pet') }}" method="POST">
+                <div class="row g-3">
 
-                        <div class="col-md-3">
-                            <label for="weight" class="form-label">Weight</label>
-                            <input type="number" class="form-control"
-                                   id="weight" name="weight" min="0.01" step="0.01">
-                        </div>
-
-                        <div class="col-md-3">
-                            <label for="weight_unit" class="form-label">Weight Unit</label>
-                            <select class="form-select" id="weight_unit"
-                                    name="weight_unit">
-                                <option value="lbs">Pounds (lbs)</option>
-                                <option value="kg">Kilograms (kg)</option>
-                            </select>
-                        </div>
-
+                    <div class="col-md-6">
+                        <label for="name" class="form-label">Pet Name *</label>
+                        <input type="text" class="form-control"
+                               id="name" name="name" required>
                     </div>
 
-                    <button type="submit" class="btn btn-primary mt-4">
-                        Add Pet
-                    </button>
-                </form>
-            </div>
-        </div>
+                    <div class="col-md-6">
+                        <label for="animal_type" class="form-label">Animal Type *</label>
+                        <select class="form-select" id="animal_type"
+                                name="animal_type" required>
+                            <option value="">Select an animal</option>
+                            <option>Dog</option>
+                            <option>Cat</option>
+                            <option>Bird</option>
+                            <option>Fish</option>
+                            <option>Reptile</option>
+                            <option>Small Mammal</option>
+                            <option>Other</option>
+                        </select>
+                    </div>
 
-        <h2 class="h4 mb-3">Your Pet Profiles</h2>
+                    <div class="col-md-6">
+                        <label for="breed" class="form-label">Breed</label>
+                        <input type="text" class="form-control"
+                               id="breed" name="breed">
+                    </div>
+
+                    <div class="col-md-3">
+                        <label for="age" class="form-label">Age (years)</label>
+                        <input type="number" class="form-control"
+                               id="age" name="age" min="0" step="0.1">
+                    </div>
+
+                    <div class="col-md-3">
+                        <label for="weight" class="form-label">Weight</label>
+                        <input type="number" class="form-control"
+                               id="weight" name="weight" min="0.01" step="0.01">
+                    </div>
+
+                    <div class="col-md-3">
+                        <label for="weight_unit" class="form-label">Weight Unit</label>
+                        <select class="form-select" id="weight_unit"
+                                name="weight_unit">
+                            <option value="lbs">Pounds (lbs)</option>
+                            <option value="kg">Kilograms (kg)</option>
+                        </select>
+                    </div>
+
+                </div>
+
+                <button type="submit" class="btn btn-primary mt-4 px-4">
+                    Add Pet
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <section>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h2 class="h4 section-title mb-1">Your Pet Profiles</h2>
+                <p class="section-subtitle small mb-0">
+                    View and manage your pets' information.
+                </p>
+            </div>
+
+            <span class="badge rounded-pill text-bg-light border">
+                {{ pets|length }} pets
+            </span>
+        </div>
 
         {% if pets %}
             <div class="row g-3">
                 {% for pet in pets %}
                     <div class="col-md-6 col-lg-4">
-                        <div class="card shadow-sm h-100">
-                            <div class="card-body">
-                                <h3 class="h5">{{ pet['name'] }}</h3>
-                                <p class="text-muted mb-2">
+                        <div class="pet-card h-100">
+                            <div class="card-body p-4">
+                                <div class="pet-icon">🐾</div>
+
+                                <h3 class="h5 pet-name mb-1">
+                                    {{ pet['name'] }}
+                                </h3>
+
+                                <p class="pet-detail mb-3">
                                     {{ pet['animal_type'] }}
                                     {% if pet['breed'] %}
                                         · {{ pet['breed'] }}
                                     {% endif %}
                                 </p>
 
-                                <p class="mb-1">
+                                <hr class="text-secondary opacity-25">
+
+                                <p class="mb-2">
                                     <strong>Age:</strong>
                                     {{ pet['age'] if pet['age'] is not none else 'Not provided' }}
                                     {% if pet['age'] is not none %}years{% endif %}
@@ -158,30 +220,38 @@
                                     {% endif %}
                                 </p>
 
-                                <a href="{{ url_for('main.edit_pet', pet_id=pet['id']) }}"
-                                   class="btn btn-outline-primary btn-sm mt-3">
-                                    Edit Profile
-                                </a>
+                                <div class="d-flex flex-wrap gap-2 mt-4">
+                                    <a href="{{ url_for('main.edit_pet', pet_id=pet['id']) }}"
+                                       class="btn btn-outline-primary btn-sm">
+                                        Edit Profile
+                                    </a>
 
-                                <form action="{{ url_for('main.delete_pet', pet_id=pet['id']) }}"
-                                      method="POST"
-                                      onsubmit="return confirm('Are you sure you want to delete this pet profile?');">
-                                    <button type="submit" class="btn btn-outline-danger btn-sm mt-3">
-                                        Delete Profile
-                                    </button>
-                                </form>
+                                    <form action="{{ url_for('main.delete_pet', pet_id=pet['id']) }}"
+                                          method="POST"
+                                          onsubmit="return confirm('Are you sure you want to delete this pet profile?');">
+                                        <button type="submit"
+                                                class="btn btn-outline-danger btn-sm">
+                                            Delete Profile
+                                        </button>
+                                    </form>
+                                </div>
                             </div>
                         </div>
-                    </div>      
+                    </div>
                 {% endfor %}
             </div>
         {% else %}
-            <div class="alert alert-secondary">
-                You haven't added any pets yet. Use the form above to create your first pet profile.
+            <div class="empty-state">
+                <div class="fs-1 mb-2">🐾</div>
+                <h3 class="h5 section-title">No pet profiles yet</h3>
+                <p class="mb-0">
+                    Use the form above to add your first pet.
+                </p>
             </div>
         {% endif %}
+    </section>
 
-    </main>
+</main>
 
 </body>
 </html>

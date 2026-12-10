@@ -1,0 +1,245 @@
+:root {
+    --green-dark: #354f43;
+    --green: #587565;
+    --green-light: #e7eee8;
+    --cream: #f7f5ef;
+    --text-dark: #34443a;
+    --text-muted: #788279;
+    --white: #ffffff;
+}
+
+body {
+    background-color: var(--cream);
+    color: var(--text-dark);
+    font-family: Arial, sans-serif;
+}
+
+.navbar {
+    background-color: var(--green-dark);
+    padding: 16px 0;
+}
+
+.navbar-brand {
+    color: white;
+    font-size: 1.2rem;
+    font-weight: 600;
+}
+
+.navbar-brand:hover {
+    color: white;
+}
+
+.brand-paw {
+    color: white;
+    filter: brightness(0) invert(1);
+}
+
+.welcome-text {
+    color: #edf2ed;
+}
+
+.btn-nav {
+    color: white;
+    border: 1px solid rgba(255,255,255,0.6);
+}
+
+.btn-nav:hover {
+    background-color: white;
+    color: var(--green-dark);
+}
+
+main {
+    max-width: 1200px;
+}
+
+.page-heading {
+    color: var(--green-dark);
+    font-weight: 700;
+}
+
+.section-subtitle {
+    color: var(--text-muted);
+}
+
+.section-card {
+    background-color: var(--white);
+    border: 1px solid #e9e9e2;
+    border-radius: 14px;
+    box-shadow: 0 3px 12px rgba(45, 65, 50, 0.06);
+}
+
+.section-card .card-header {
+    background-color: transparent;
+    border-bottom: 1px solid #eeeeea;
+    padding: 20px 22px;
+}
+
+.section-card .card-body {
+    padding: 22px;
+}
+
+.section-title {
+    color: var(--green-dark);
+    font-weight: 650;
+}
+
+.quick-action {
+    display: block;
+    height: 100%;
+    padding: 20px;
+    background-color: white;
+    border: 1px solid #e7e9e2;
+    border-radius: 14px;
+    color: var(--text-dark);
+    text-decoration: none;
+    box-shadow: 0 3px 12px rgba(45, 65, 50, 0.05);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.quick-action:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 16px rgba(45, 65, 50, 0.10);
+    color: var(--green-dark);
+}
+
+.action-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    margin-bottom: 12px;
+    border-radius: 12px;
+    background-color: var(--green-light);
+    color: var(--green-dark);
+    font-size: 1.3rem;
+}
+
+.action-title {
+    display: block;
+    font-weight: 650;
+    margin-bottom: 5px;
+}
+
+.action-description {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    margin-bottom: 0;
+}
+
+.form-label {
+    color: var(--text-dark);
+    font-weight: 600;
+}
+
+.form-control,
+.form-select {
+    border-color: #dfe4dc;
+    border-radius: 8px;
+    padding: 10px 12px;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 0.2rem rgba(88, 117, 101, 0.15);
+}
+
+.btn-primary,
+.btn-success {
+    background-color: var(--green);
+    border-color: var(--green);
+}
+
+.btn-primary:hover,
+.btn-success:hover {
+    background-color: var(--green-dark);
+    border-color: var(--green-dark);
+}
+
+.btn-outline-primary {
+    color: var(--green-dark);
+    border-color: var(--green);
+}
+
+.btn-outline-primary:hover {
+    background-color: var(--green);
+    border-color: var(--green);
+}
+
+.pet-card {
+    background-color: white;
+    border: 1px solid #e7e9e2;
+    border-radius: 14px;
+    box-shadow: 0 3px 12px rgba(45, 65, 50, 0.06);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.pet-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 16px rgba(45, 65, 50, 0.10);
+}
+
+.pet-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 54px;
+    height: 54px;
+    margin-bottom: 14px;
+    border-radius: 50%;
+    background-color: var(--green-light);
+    font-size: 1.7rem;
+}
+
+.pet-name {
+    color: var(--green-dark);
+    font-weight: 700;
+}
+
+.pet-detail {
+    color: var(--text-muted);
+    font-size: 0.95rem;
+}
+
+.empty-state {
+    padding: 35px 20px;
+    background-color: white;
+    border: 1px dashed #cbd5ca;
+    border-radius: 14px;
+    text-align: center;
+    color: var(--text-muted);
+}
+
+.alert {
+    border-radius: 10px;
+}
+
+@media (max-width: 767px) {
+    .navbar .container {
+        gap: 12px;
+    }
+
+    .navbar-brand {
+        font-size: 1rem;
+    }
+
+    .account-controls {
+        flex-wrap: wrap;
+        justify-content: flex-start;
+    }
+
+    main {
+        padding-top: 30px !important;
+    }
+}
+
+.section-card a {
+    color: var(--green-dark);
+    text-decoration: none;
+}
+
+.section-card a:hover {
+    color: var(--green);
+    text-decoration: underline;
+}
