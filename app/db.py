@@ -7,6 +7,7 @@ def get_db():
             current_app.config["DATABASE"]
         )
         g.db.row_factory = sqlite3.Row
+        g.db.execute("PRAGMA foreign_keys = ON")
 
     return g.db
 
@@ -20,16 +21,53 @@ def init_db():
     db = get_db()
 
     db.execute("""
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT NOT NULL UNIQUE,
+            password_hash TEXT NOT NULL,
+            recovery_question TEXT,
+            recovery_answer_hash TEXT
+        )
+    """)
+
+    user_columns = [
+        row["name"] for row in
+        db.execute("PRAGMA table_info(users)").fetchall()
+    ]
+
+    if "recovery_question" not in user_columns:
+        db.execute(
+            "ALTER TABLE users ADD COLUMN recovery_question TEXT"
+        )
+
+    if "recovery_answer_hash" not in user_columns:
+        db.execute(
+            "ALTER TABLE users ADD COLUMN recovery_answer_hash TEXT"
+        )
+
+    db.execute("""
         CREATE TABLE IF NOT EXISTS pets (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER,
             name TEXT NOT NULL,
             animal_type TEXT NOT NULL,
             breed TEXT,
             age REAL,
             weight REAL,
-            weight_unit TEXT DEFAULT 'lbs'
+            weight_unit TEXT DEFAULT 'lbs',
+            FOREIGN KEY (user_id) REFERENCES users (id)
+                ON DELETE CASCADE
         )
     """)
+
+    # Add user_id to existing databases if it does not exist.
+    pet_columns = [
+        row["name"] for row in
+        db.execute("PRAGMA table_info(pets)").fetchall()
+    ]
+
+    if "user_id" not in pet_columns:
+        db.execute("ALTER TABLE pets ADD COLUMN user_id INTEGER")
 
     db.execute("""
         CREATE TABLE IF NOT EXISTS care_activities (
@@ -42,7 +80,6 @@ def init_db():
                 ON DELETE CASCADE
         )
     """)
-
 
     db.execute("""
         CREATE TABLE IF NOT EXISTS wellness_observations (
