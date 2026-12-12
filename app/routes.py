@@ -1,9 +1,50 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash, session
+import os
+import uuid
+
+from flask import (
+    Blueprint, render_template, request, redirect,
+    url_for, flash, session, current_app
+)
 from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.utils import secure_filename
+from app import db
 from app.db import get_db
 from functools import wraps
 
 main = Blueprint("main", __name__)
+
+ALLOWED_EXTENSIONS = {"jpg", "jpeg", "png", "gif", "webp"}
+
+def save_pet_photo(photo):
+    if not photo or not photo.filename:
+        return None
+
+    filename = secure_filename(photo.filename)
+    extension = filename.rsplit(".", 1)[-1].lower()
+
+    if "." not in filename or extension not in ALLOWED_EXTENSIONS:
+        raise ValueError("Please upload a JPG, PNG, GIF, or WEBP image.")
+
+    new_filename = f"{uuid.uuid4().hex}.{extension}"
+
+    photo.save(
+        os.path.join(
+            current_app.config["UPLOAD_FOLDER"],
+            new_filename
+        )
+    )
+
+    return new_filename
+
+def delete_pet_photo(filename):
+    if filename:
+        photo_path = os.path.join(
+            current_app.config["UPLOAD_FOLDER"],
+            filename
+        )
+
+        if os.path.isfile(photo_path):
+            os.remove(photo_path)
 
 def login_required(view):
     @wraps(view)
@@ -37,6 +78,8 @@ def add_pet():
     age = request.form.get("age") or None
     weight = request.form.get("weight") or None
     weight_unit = request.form.get("weight_unit", "lbs")
+    photo = request.files.get("photo")
+    photo_position = request.form.get("photo_position", "50% 50%")
 
     if not name or not animal_type:
         flash("Pet name and animal type are required.")
@@ -56,10 +99,17 @@ def add_pet():
         flash("Please enter a valid age and weight.")
         return redirect(url_for("main.home"))
 
+    try:
+        photo_filename = save_pet_photo(photo)
+    except ValueError as error:
+        flash(str(error))
+        return redirect(url_for("main.home"))
+
     db.execute(
         """INSERT INTO pets
-        (user_id, name, animal_type, breed, age, weight, weight_unit)
-        VALUES (?, ?, ?, ?, ?, ?, ?)""",
+        (user_id, name, animal_type, breed, age, weight, weight_unit,
+        photo_filename, photo_position)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (
             session["user_id"],
             name,
@@ -67,12 +117,12 @@ def add_pet():
             breed,
             age,
             weight,
-            weight_unit
+            weight_unit,
+            photo_filename,
+            photo_position
         )
     )
-    
     db.commit()
-
     flash(f"{name} was added successfully!")
     return redirect(url_for("main.home"))
 
@@ -80,9 +130,9 @@ def add_pet():
 @login_required
 def delete_pet(pet_id):
     db = get_db()
-
     pet = db.execute(
-        "SELECT id FROM pets WHERE id = ? AND user_id = ?",
+        """SELECT id, photo_filename FROM pets
+        WHERE id = ? AND user_id = ?""",
         (pet_id, session["user_id"])
     ).fetchone()
 
@@ -96,6 +146,9 @@ def delete_pet(pet_id):
     )
     db.commit()
 
+    if pet["photo_filename"]:
+        delete_pet_photo(pet["photo_filename"])
+
     flash("Pet profile deleted successfully!")
     return redirect(url_for("main.home"))
 
@@ -104,7 +157,6 @@ def delete_pet(pet_id):
 @login_required
 def edit_pet(pet_id):
     db = get_db()
-
     pet = db.execute(
         "SELECT * FROM pets WHERE id = ? AND user_id = ?",
         (pet_id, session["user_id"])
@@ -121,6 +173,11 @@ def edit_pet(pet_id):
         age = request.form.get("age") or None
         weight = request.form.get("weight") or None
         weight_unit = request.form.get("weight_unit", "lbs")
+        photo = request.files.get("photo")
+        photo_position = request.form.get(
+            "photo_position",
+            pet["photo_position"] or "50% 50%"
+        )
 
         if not name or not animal_type:
             flash("Pet name and animal type are required.")
@@ -140,17 +197,34 @@ def edit_pet(pet_id):
             flash("Please enter a valid age and weight.")
             return redirect(url_for("main.edit_pet", pet_id=pet_id))
 
+        try:
+            new_photo_filename = save_pet_photo(photo)
+        except ValueError as error:
+            flash(str(error))
+            return redirect(url_for("main.edit_pet", pet_id=pet_id))
+
+        photo_filename = (
+            new_photo_filename
+            if new_photo_filename
+            else pet["photo_filename"]
+        )
+
         db.execute(
             """UPDATE pets
             SET name = ?, animal_type = ?, breed = ?,
-                age = ?, weight = ?, weight_unit = ?
+                age = ?, weight = ?, weight_unit = ?,
+                photo_filename = ?, photo_position = ?
             WHERE id = ? AND user_id = ?""",
             (
                 name, animal_type, breed, age, weight,
-                weight_unit, pet_id, session["user_id"]
+                weight_unit, photo_filename, photo_position,
+                pet_id, session["user_id"]
             )
         )
         db.commit()
+
+        if new_photo_filename and pet["photo_filename"]:
+            delete_pet_photo(pet["photo_filename"])
 
         flash(f"{name}'s profile was updated successfully!")
         return redirect(url_for("main.home"))

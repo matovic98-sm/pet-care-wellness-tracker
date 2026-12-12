@@ -110,7 +110,7 @@
         </div>
 
         <div class="card-body">
-            <form action="{{ url_for('main.add_pet') }}" method="POST">
+            <form action="{{ url_for('main.add_pet') }}" method="POST" enctype="multipart/form-data">
                 <div class="row g-3">
 
                     <div class="col-md-6">
@@ -160,9 +160,46 @@
                             <option value="kg">Kilograms (kg)</option>
                         </select>
                     </div>
+                    <div class="mb-3">
+                        <label for="photo" class="form-label">Pet Photo</label>
+                        <input
+                            type="file"
+                            class="form-control"
+                            id="photo"
+                            name="photo"
+                            accept="image/*"
+                        >
 
+                        <small class="form-text text-muted">
+                            Optional. JPG, PNG, GIF, or WEBP. Maximum size: 5 MB.
+                        </small>
+
+                        <input
+                            type="hidden"
+                            id="photo_position"
+                            name="photo_position"
+                            value="50% 50%"
+                        >
+
+                        <div id="photo-preview-section" class="mt-3" hidden>
+                            <p class="form-label mb-2">Adjust Your Photo</p>
+
+                            <p class="small text-muted">
+                                Click and drag the photo to adjust which part appears in your pet profile.
+                            </p>
+
+                            <div id="photo-preview-frame" class="photo-preview-frame">
+                                <img
+                                    id="photo-preview-image"
+                                    src=""
+                                    alt="Pet photo preview"
+                                    class="photo-preview-image"
+                                    draggable="false"
+                                >
+                            </div>
+                        </div>
+                    </div>
                 </div>
-
                 <button type="submit" class="btn btn-primary mt-4 px-4">
                     Add Pet
                 </button>
@@ -190,7 +227,18 @@
                     <div class="col-md-6 col-lg-4">
                         <div class="pet-card h-100">
                             <div class="card-body p-4">
-                                <div class="pet-icon">🐾</div>
+                                {% if pet['photo_filename'] %}
+                                    <div class="pet-photo-container">
+                                        <img
+                                            src="{{ url_for('static', filename='uploads/pets/' + pet['photo_filename']) }}"
+                                            alt="{{ pet['name'] }}"
+                                            class="pet-photo"
+                                            style="--photo-position: {{ pet['photo_position'] or '50% 50%' }};"
+                                        >
+                                    </div>
+                                {% else %}
+                                    <div class="pet-icon">🐾</div>
+                                {% endif %}
 
                                 <h3 class="h5 pet-name mb-1">
                                     {{ pet['name'] }}
@@ -252,6 +300,6 @@
     </section>
 
 </main>
-
+<script src="{{ url_for('static', filename='js/photo-position.js') }}"></script>
 </body>
 </html>

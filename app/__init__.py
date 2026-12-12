@@ -6,14 +6,21 @@ def create_app():
     app = Flask(__name__)
 
     app.config["SECRET_KEY"] = os.environ.get(
-    "SECRET_KEY", "dev-only-change-this-secret"
+        "SECRET_KEY", "dev-only-change-this-secret"
     )
 
     app.config["DATABASE"] = os.path.join(
         app.instance_path, "pets.db"
     )
 
+    app.config["UPLOAD_FOLDER"] = os.path.join(
+        app.static_folder, "uploads", "pets"
+    )
+
+    app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
+
     os.makedirs(app.instance_path, exist_ok=True)
+    os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 
     from app.db import init_db, close_db
 
@@ -26,5 +33,3 @@ def create_app():
     app.register_blueprint(main)
 
     return app
-
-
