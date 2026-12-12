@@ -69,6 +69,14 @@ def init_db():
     if "user_id" not in pet_columns:
         db.execute("ALTER TABLE pets ADD COLUMN user_id INTEGER")
 
+    if "photo_filename" not in pet_columns:
+        db.execute("ALTER TABLE pets ADD COLUMN photo_filename TEXT")
+
+    if "photo_position" not in pet_columns:
+        db.execute(
+        "ALTER TABLE pets ADD COLUMN photo_position TEXT DEFAULT '50% 50%'"
+        )
+
     db.execute("""
         CREATE TABLE IF NOT EXISTS care_activities (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
