@@ -59,17 +59,17 @@
         <h2 class="h4 section-title mb-3">Quick Access</h2>
 
         <div class="row g-3">
-            <div class="col-md-6 col-lg-3">
+            <div class="col-md-6 col-lg-4">
                 <a href="{{ url_for('main.add_activity') }}" class="quick-action">
                     <span class="action-icon">＋</span>
                     <span class="action-title">Record Care Activity</span>
                     <p class="action-description">
-                        Add a feeding, medication, grooming, or exercise record.
+                        Record your pets' care routines, daily needs, and activities.
                     </p>
                 </a>
             </div>
 
-            <div class="col-md-6 col-lg-3">
+            <div class="col-md-6 col-lg-4">
                 <a href="{{ url_for('main.view_activities') }}" class="quick-action">
                     <span class="action-icon">📋</span>
                     <span class="action-title">Activity History</span>
@@ -79,7 +79,7 @@
                 </a>
             </div>
 
-            <div class="col-md-6 col-lg-3">
+            <div class="col-md-6 col-lg-4">
                 <a href="{{ url_for('main.add_observation') }}" class="quick-action">
                     <span class="action-icon">＋</span>
                     <span class="action-title">Record Observation</span>
@@ -89,12 +89,22 @@
                 </a>
             </div>
 
-            <div class="col-md-6 col-lg-3">
+            <div class="col-md-6 col-lg-4">
                 <a href="{{ url_for('main.view_observations') }}" class="quick-action">
                     <span class="action-icon">♡</span>
                     <span class="action-title">Wellness Journal</span>
                     <p class="action-description">
                         Review your pets' wellness notes and observations.
+                    </p>
+                </a>
+            </div>
+
+            <div class="col-md-6 col-lg-4">
+                <a href="{{ url_for('main.calendar') }}" class="quick-action">
+                    <span class="action-icon">📅</span>
+                    <span class="action-title">Care Calendar</span>
+                    <p class="action-description">
+                        View care activities and wellness observations by date.
                     </p>
                 </a>
             </div>
@@ -110,7 +120,7 @@
         </div>
 
         <div class="card-body">
-            <form action="{{ url_for('main.add_pet') }}" method="POST" enctype="multipart/form-data">
+            <form id="pet-form" action="{{ url_for('main.add_pet') }}" method="POST" enctype="multipart/form-data">
                 <div class="row g-3">
 
                     <div class="col-md-6">

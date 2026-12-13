@@ -102,6 +102,7 @@ def init_db():
             activity_type TEXT NOT NULL,
             activity_date TEXT NOT NULL,
             notes TEXT,
+            is_important INTEGER NOT NULL DEFAULT 0,
             FOREIGN KEY (pet_id) REFERENCES pets (id)
                 ON DELETE CASCADE
         )
@@ -114,9 +115,36 @@ def init_db():
             observation_date TEXT NOT NULL,
             category TEXT NOT NULL,
             description TEXT NOT NULL,
+            is_important INTEGER NOT NULL DEFAULT 0,
             FOREIGN KEY (pet_id) REFERENCES pets (id)
                 ON DELETE CASCADE
         )
     """)
+
+    care_columns = [
+        column["name"]
+        for column in db.execute(
+            "PRAGMA table_info(care_activities)"
+        ).fetchall()
+    ]
+
+    if "is_important" not in care_columns:
+        db.execute("""
+            ALTER TABLE care_activities
+            ADD COLUMN is_important INTEGER NOT NULL DEFAULT 0
+        """)
+
+    observation_columns = [
+        column["name"]
+        for column in db.execute(
+            "PRAGMA table_info(wellness_observations)"
+        ).fetchall()
+    ]
+
+    if "is_important" not in observation_columns:
+        db.execute("""
+            ALTER TABLE wellness_observations
+            ADD COLUMN is_important INTEGER NOT NULL DEFAULT 0
+        """)
 
     db.commit()

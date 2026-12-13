@@ -1,5 +1,5 @@
 document.addEventListener("DOMContentLoaded", () => {
-    const form = document.querySelector("form");
+    const form = document.getElementById("pet-form");
     const customInput = document.getElementById("custom-category-input");
     const addCustomButton = document.getElementById("add-custom-category");
     const customList = document.getElementById("custom-category-list");
