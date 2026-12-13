@@ -15,6 +15,55 @@ main = Blueprint("main", __name__)
 
 ALLOWED_EXTENSIONS = {"jpg", "jpeg", "png", "gif", "webp"}
 
+UNIVERSAL_TRACKING_CATEGORIES = [
+    "Feeding & Nutrition",
+    "Medication & Preventive Care",
+    "Grooming & Hygiene",
+    "Exercise & Activity",
+    "Behavior & Enrichment",
+    "Cleaning & Habitat Maintenance",
+    "Environment & Water Conditions",
+    "Weight & Measurements",
+    "Veterinary Care",
+    "Supplies & Product Tracking"
+]
+
+
+def save_tracking_categories(db, pet_id, selected_categories):
+    db.execute(
+        "DELETE FROM pet_tracking_categories WHERE pet_id = ?",
+        (pet_id,)
+    )
+
+    seen_categories = set()
+
+    for category in selected_categories:
+        category = category.strip()
+
+        if not category or len(category) > 50:
+            continue
+
+        category_key = category.casefold()
+
+        if category_key in seen_categories:
+            continue
+
+        seen_categories.add(category_key)
+
+        is_custom = int(
+            category_key not in {
+                item.casefold()
+                for item in UNIVERSAL_TRACKING_CATEGORIES
+            }
+        )
+
+        db.execute(
+            """INSERT INTO pet_tracking_categories
+            (pet_id, category_name, is_custom)
+            VALUES (?, ?, ?)""",
+            (pet_id, category, is_custom)
+        )
+
 def save_pet_photo(photo):
     if not photo or not photo.filename:
         return None
@@ -61,12 +110,34 @@ def login_required(view):
 @login_required
 def home():
     db = get_db()
+
     pets = db.execute(
         "SELECT * FROM pets WHERE user_id = ? ORDER BY name",
         (session["user_id"],)
     ).fetchall()
 
-    return render_template("index.html", pets=pets)
+    pet_categories = {}
+
+    for pet in pets:
+        categories = db.execute(
+            """SELECT category_name
+            FROM pet_tracking_categories
+            WHERE pet_id = ?
+            ORDER BY category_name""",
+            (pet["id"],)
+        ).fetchall()
+
+        pet_categories[pet["id"]] = [
+            category["category_name"]
+            for category in categories
+        ]
+
+    return render_template(
+        "index.html",
+        pets=pets,
+        pet_categories=pet_categories,
+        universal_categories=UNIVERSAL_TRACKING_CATEGORIES
+    )
 
 @main.route("/pets/add", methods=["POST"])
 @login_required
@@ -74,6 +145,7 @@ def add_pet():
     db = get_db()
     name = request.form.get("name", "").strip()
     animal_type = request.form.get("animal_type", "").strip()
+    sex = request.form.get("sex", "Unknown")
     breed = request.form.get("breed", "").strip()
     age = request.form.get("age") or None
     weight = request.form.get("weight") or None
@@ -83,6 +155,20 @@ def add_pet():
 
     if not name or not animal_type:
         flash("Pet name and animal type are required.")
+        return redirect(url_for("main.home"))
+
+    selected_categories = [
+        category.strip()
+        for category in request.form.getlist("tracking_categories")
+        if category.strip()
+    ]
+
+    if not selected_categories:
+        flash("Please select at least one tracking category.")
+        return redirect(url_for("main.home"))
+
+    if any(len(category) > 50 for category in selected_categories):
+        flash("Tracking category names cannot exceed 50 characters.")
         return redirect(url_for("main.home"))
 
     try:
@@ -107,13 +193,14 @@ def add_pet():
 
     db.execute(
         """INSERT INTO pets
-        (user_id, name, animal_type, breed, age, weight, weight_unit,
+        (user_id, name, animal_type, sex, breed, age, weight, weight_unit,
         photo_filename, photo_position)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (
             session["user_id"],
             name,
             animal_type,
+            sex,
             breed,
             age,
             weight,
@@ -122,6 +209,16 @@ def add_pet():
             photo_position
         )
     )
+    pet_id = db.execute(
+        "SELECT last_insert_rowid()"
+    ).fetchone()[0]
+
+    save_tracking_categories(
+        db,
+        pet_id,
+        selected_categories
+    )
+
     db.commit()
     flash(f"{name} was added successfully!")
     return redirect(url_for("main.home"))
@@ -169,6 +266,7 @@ def edit_pet(pet_id):
     if request.method == "POST":
         name = request.form.get("name", "").strip()
         animal_type = request.form.get("animal_type", "").strip()
+        sex = request.form.get("sex", "Unknown")
         breed = request.form.get("breed", "").strip()
         age = request.form.get("age") or None
         weight = request.form.get("weight") or None
@@ -181,6 +279,20 @@ def edit_pet(pet_id):
 
         if not name or not animal_type:
             flash("Pet name and animal type are required.")
+            return redirect(url_for("main.edit_pet", pet_id=pet_id))
+
+        selected_categories = [
+            category.strip()
+            for category in request.form.getlist("tracking_categories")
+            if category.strip()
+        ]
+
+        if not selected_categories:
+            flash("Please select at least one tracking category.")
+            return redirect(url_for("main.edit_pet", pet_id=pet_id))
+
+        if any(len(category) > 50 for category in selected_categories):
+            flash("Tracking category names cannot exceed 50 characters.")
             return redirect(url_for("main.edit_pet", pet_id=pet_id))
 
         try:
@@ -211,16 +323,23 @@ def edit_pet(pet_id):
 
         db.execute(
             """UPDATE pets
-            SET name = ?, animal_type = ?, breed = ?,
+            SET name = ?, animal_type = ?, sex = ?, breed = ?,
                 age = ?, weight = ?, weight_unit = ?,
                 photo_filename = ?, photo_position = ?
             WHERE id = ? AND user_id = ?""",
             (
-                name, animal_type, breed, age, weight,
+                name, animal_type, sex, breed, age, weight,
                 weight_unit, photo_filename, photo_position,
                 pet_id, session["user_id"]
             )
         )
+
+        save_tracking_categories(
+            db,
+            pet_id,
+            selected_categories
+        )
+
         db.commit()
 
         if new_photo_filename and pet["photo_filename"]:
@@ -229,7 +348,20 @@ def edit_pet(pet_id):
         flash(f"{name}'s profile was updated successfully!")
         return redirect(url_for("main.home"))
 
-    return render_template("edit_pet.html", pet=pet)
+    saved_categories = db.execute(
+        """SELECT category_name, is_custom
+        FROM pet_tracking_categories
+        WHERE pet_id = ?
+        ORDER BY category_name""",
+        (pet_id,)
+    ).fetchall()
+
+    return render_template(
+        "edit_pet.html",
+        pet=pet,
+        saved_categories=saved_categories,
+        universal_categories=UNIVERSAL_TRACKING_CATEGORIES
+    )
 
 
 @main.route("/activities/add", methods=["GET", "POST"])
