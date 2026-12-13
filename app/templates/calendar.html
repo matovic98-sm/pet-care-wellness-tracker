@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Care Calendar | Pet Care & Wellness Tracker</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    <nav class="navbar navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('main.home') }}">
+                <span class="brand-paw">🐾</span> Pet Care & Wellness Tracker
+            </a>
+
+            <a href="{{ url_for('main.home') }}" class="btn btn-nav btn-sm">
+                Back to Dashboard
+            </a>
+        </div>
+    </nav>
+
+    <main class="container py-5">
+
+        <div class="mb-4">
+            <h1 class="page-heading">Care Calendar</h1>
+            <p class="section-subtitle">
+                View your pets' care activities and wellness observations by date.
+            </p>
+        </div>
+
+        <section class="pet-card mb-4">
+            <div class="card-body p-4">
+
+                <h2 class="h5 mb-3">Calendar Filters</h2>
+
+                <div class="row g-3">
+                    <div class="col-md-5">
+                        <label for="pet-filter" class="form-label">Pet</label>
+                        <select id="pet-filter" class="form-select">
+                            <option value="all">All Pets</option>
+                            {% for pet in pets %}
+                                <option value="{{ pet.id }}">
+                                    {{ pet.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-7">
+                        <label class="form-label d-block">Event Types</label>
+
+                        <div class="d-flex flex-wrap gap-3">
+                            <div class="form-check">
+                                <input class="form-check-input event-filter"
+                                       type="checkbox"
+                                       id="activity-filter"
+                                       value="activity"
+                                       checked>
+                                <label class="form-check-label" for="activity-filter">
+                                    Care Activities
+                                </label>
+                            </div>
+
+                            <div class="form-check">
+                                <input class="form-check-input event-filter"
+                                       type="checkbox"
+                                       id="observation-filter"
+                                       value="observation"
+                                       checked>
+                                <label class="form-check-label" for="observation-filter">
+                                    Wellness Observations
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <section class="pet-card mb-4">
+            <div class="card-body p-4">
+
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <button type="button"
+                            id="previous-month"
+                            class="btn btn-outline-primary"
+                            aria-label="Previous month">
+                        &larr;
+                    </button>
+
+                    <h2 id="calendar-month" class="h4 mb-0 text-center"></h2>
+
+                    <button type="button"
+                            id="next-month"
+                            class="btn btn-outline-primary"
+                            aria-label="Next month">
+                        &rarr;
+                    </button>
+                </div>
+
+                <div class="calendar-grid" id="calendar-grid">
+                    <div class="calendar-weekday">Sun</div>
+                    <div class="calendar-weekday">Mon</div>
+                    <div class="calendar-weekday">Tue</div>
+                    <div class="calendar-weekday">Wed</div>
+                    <div class="calendar-weekday">Thu</div>
+                    <div class="calendar-weekday">Fri</div>
+                    <div class="calendar-weekday">Sat</div>
+                </div>
+
+                <div class="calendar-legend mt-4">
+                    <h3 class="h6 mb-3">Calendar Legend</h3>
+
+                    <div class="calendar-legend-group mb-3">
+                        <span class="calendar-legend-heading">Pets</span>
+                        <div id="pet-legend" class="pet-legend"></div>
+                    </div>
+
+                    <div class="calendar-legend-group">
+                        <span class="calendar-legend-heading">Log Types</span>
+
+                        <div class="calendar-legend-items">
+                            <span class="calendar-legend-item">
+                                <span class="calendar-pet-marker activity"></span>
+                                Care Activity
+                            </span>
+
+                            <span class="calendar-legend-item">
+                                <span class="calendar-pet-marker observation"></span>
+                                Wellness Observation
+                            </span>
+
+                            <span class="calendar-legend-item">
+                                <span class="calendar-important-star">★</span>
+                                Important Entry
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="pet-card">
+            <div class="card-body p-4">
+
+                <h2 class="h5 mb-3" id="selected-date-heading">
+                    Select a Date
+                </h2>
+
+                <div id="selected-date-events">
+                    <p class="text-muted mb-0">
+                        Select a date on the calendar to view its events.
+                    </p>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <script id="calendar-events" type="application/json">
+    {{ events | tojson }}
+    </script>
+    <script id="calendar-pets" type="application/json">
+    {{ pets | tojson }}
+    </script>
+    <script src="{{ url_for('static', filename='js/calendar.js') }}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>

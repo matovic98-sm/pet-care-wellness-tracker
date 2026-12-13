@@ -364,6 +364,7 @@ def edit_pet(pet_id):
     )
 
 
+
 @main.route("/activities/add", methods=["GET", "POST"])
 @login_required
 def add_activity():
@@ -383,6 +384,7 @@ def add_activity():
         activity_type = request.form.get("activity_type", "").strip()
         activity_date = request.form.get("activity_date", "").strip()
         notes = request.form.get("notes", "").strip()
+        is_important = 1 if request.form.get("is_important") == "1" else 0
 
         pet = db.execute(
             "SELECT id FROM pets WHERE id = ? AND user_id = ?",
@@ -393,8 +395,21 @@ def add_activity():
             flash("Please select a valid pet.")
             return redirect(url_for("main.add_activity"))
 
-        if activity_type not in ["Feeding", "Medication", "Grooming", "Exercise"]:
-            flash("Please select a valid activity type.")
+        categories = db.execute(
+            """
+            SELECT category_name
+            FROM pet_tracking_categories
+            WHERE pet_id = ?
+            """,
+            (pet_id,)
+        ).fetchall()
+
+        valid_categories = [
+            category["category_name"] for category in categories
+        ]
+
+        if activity_type not in valid_categories:
+            flash("Please select a valid tracking category for this pet.")
             return redirect(url_for("main.add_activity"))
 
         if not activity_date:
@@ -403,17 +418,38 @@ def add_activity():
 
         db.execute(
             """INSERT INTO care_activities
-            (pet_id, activity_type, activity_date, notes)
-            VALUES (?, ?, ?, ?)""",
-            (pet_id, activity_type, activity_date, notes)
+            (pet_id, activity_type, activity_date, notes, is_important)
+            VALUES (?, ?, ?, ?, ?)""",
+            (pet_id, activity_type, activity_date, notes, is_important)
         )
+        
         db.commit()
 
         flash("Care activity recorded successfully!")
         return redirect(url_for("main.view_activities"))
 
-    return render_template("add_activity.html", pets=pets)
+    pet_categories = {}
 
+    for pet in pets:
+        categories = db.execute(
+            """
+            SELECT category_name
+            FROM pet_tracking_categories
+            WHERE pet_id = ?
+            ORDER BY category_name
+            """,
+            (pet["id"],)
+        ).fetchall()
+
+        pet_categories[str(pet["id"])] = [
+            category["category_name"] for category in categories
+        ]
+
+    return render_template(
+        "add_activity.html",
+        pets=pets,
+        pet_categories=pet_categories
+    )
 
 @main.route("/activities")
 @login_required
@@ -450,22 +486,47 @@ def edit_activity(activity_id):
         flash("Care activity not found.")
         return redirect(url_for("main.view_activities"))
 
+    categories = db.execute("""
+        SELECT category_name
+        FROM pet_tracking_categories
+        WHERE pet_id = ?
+        ORDER BY category_name
+    """, (activity["pet_id"],)).fetchall()
+
+    pet_categories = [
+        category["category_name"] for category in categories
+    ]
+
+    # Preserve the existing category if it is no longer assigned to the pet.
+    if activity["activity_type"] not in pet_categories:
+        pet_categories.append(activity["activity_type"])
+
     if request.method == "POST":
         activity_type = request.form.get("activity_type", "").strip()
         activity_date = request.form.get("activity_date", "").strip()
         notes = request.form.get("notes", "").strip()
+        is_important = (
+            1 if request.form.get("is_important") == "1" else 0
+        )
 
-        if activity_type not in ["Feeding", "Medication", "Grooming", "Exercise"]:
-            flash("Please select a valid activity type.")
-            return redirect(url_for("main.edit_activity", activity_id=activity_id))
+        if activity_type not in pet_categories:
+            flash("Please select a valid tracking category for this pet.")
+            return redirect(
+                url_for("main.edit_activity", activity_id=activity_id)
+            )
 
         if not activity_date:
             flash("Please enter an activity date.")
-            return redirect(url_for("main.edit_activity", activity_id=activity_id))
+            return redirect(
+                url_for("main.edit_activity", activity_id=activity_id)
+            )
 
         db.execute("""
             UPDATE care_activities
-            SET activity_type = ?, activity_date = ?, notes = ?
+            SET activity_type = ?,
+                activity_date = ?,
+                notes = ?,
+                is_important = ?
             WHERE id = ?
             AND pet_id IN (
                 SELECT id FROM pets WHERE user_id = ?
@@ -474,6 +535,7 @@ def edit_activity(activity_id):
             activity_type,
             activity_date,
             notes,
+            is_important,
             activity_id,
             session["user_id"]
         ))
@@ -482,7 +544,11 @@ def edit_activity(activity_id):
         flash("Care activity updated successfully!")
         return redirect(url_for("main.view_activities"))
 
-    return render_template("edit_activity.html", activity=activity)
+    return render_template(
+        "edit_activity.html",
+        activity=activity,
+        pet_categories=pet_categories
+    )
 
 
 @main.route("/activities/delete/<int:activity_id>", methods=["POST"])
@@ -526,6 +592,7 @@ def add_observation():
         observation_date = request.form.get("observation_date", "").strip()
         category = request.form.get("category", "").strip()
         description = request.form.get("description", "").strip()
+        is_important = 1 if request.form.get("is_important") == "1" else 0
 
         pet = db.execute(
             "SELECT id FROM pets WHERE id = ? AND user_id = ?",
@@ -536,21 +603,61 @@ def add_observation():
             flash("Please select one of your pets.")
             return redirect(url_for("main.add_observation"))
 
-        if not observation_date or not category or not description:
+        categories = db.execute(
+            """
+            SELECT category_name
+            FROM pet_tracking_categories
+            WHERE pet_id = ?
+            """,
+            (pet_id,)
+        ).fetchall()
+
+        valid_categories = [
+            item["category_name"] for item in categories
+        ]
+
+        if category not in valid_categories:
+            flash("Please select a valid tracking category for this pet.")
+            return redirect(url_for("main.add_observation"))
+
+        if not observation_date or not description:
             flash("Please complete all required fields.")
             return redirect(url_for("main.add_observation"))
 
         db.execute("""
             INSERT INTO wellness_observations
-            (pet_id, observation_date, category, description)
-            VALUES (?, ?, ?, ?)
-        """, (pet_id, observation_date, category, description))
+            (pet_id, observation_date, category, description, is_important)
+            VALUES (?, ?, ?, ?, ?)
+        """, (pet_id, observation_date, category, description, is_important))
 
         db.commit()
+
         flash("Wellness observation added successfully!")
         return redirect(url_for("main.view_observations"))
 
-    return render_template("add_observation.html", pets=pets)
+    pet_categories = {}
+
+    for pet in pets:
+        categories = db.execute(
+            """
+            SELECT category_name
+            FROM pet_tracking_categories
+            WHERE pet_id = ?
+            ORDER BY category_name
+            """,
+            (pet["id"],)
+        ).fetchall()
+
+        pet_categories[str(pet["id"])] = [
+            category["category_name"] for category in categories
+        ]
+
+    return render_template(
+        "add_observation.html",
+        pets=pets,
+        pet_categories=pet_categories
+    )
+
 
 @main.route("/observations")
 @login_required
@@ -570,6 +677,7 @@ def view_observations():
         observations=observations
     )
 
+
 @main.route("/observations/edit/<int:observation_id>", methods=["GET", "POST"])
 @login_required
 def edit_observation(observation_id):
@@ -586,20 +694,53 @@ def edit_observation(observation_id):
         flash("Wellness observation not found.")
         return redirect(url_for("main.view_observations"))
 
+    categories = db.execute("""
+        SELECT category_name
+        FROM pet_tracking_categories
+        WHERE pet_id = ?
+        ORDER BY category_name
+    """, (observation["pet_id"],)).fetchall()
+
+    pet_categories = [
+        category["category_name"] for category in categories
+    ]
+
+    # Preserve the existing category if it is no longer assigned to the pet.
+    if observation["category"] not in pet_categories:
+        pet_categories.append(observation["category"])
+
     if request.method == "POST":
         observation_date = request.form.get("observation_date", "").strip()
         category = request.form.get("category", "").strip()
         description = request.form.get("description", "").strip()
+        is_important = (
+            1 if request.form.get("is_important") == "1" else 0
+        )
 
-        if not observation_date or not category or not description:
+        if category not in pet_categories:
+            flash("Please select a valid tracking category for this pet.")
+            return redirect(
+                url_for(
+                    "main.edit_observation",
+                    observation_id=observation_id
+                )
+            )
+
+        if not observation_date or not description:
             flash("Please complete all required fields.")
             return redirect(
-                url_for("main.edit_observation", observation_id=observation_id)
+                url_for(
+                    "main.edit_observation",
+                    observation_id=observation_id
+                )
             )
 
         db.execute("""
             UPDATE wellness_observations
-            SET observation_date = ?, category = ?, description = ?
+            SET observation_date = ?,
+                category = ?,
+                description = ?,
+                is_important = ?
             WHERE id = ?
             AND pet_id IN (
                 SELECT id FROM pets WHERE user_id = ?
@@ -608,6 +749,7 @@ def edit_observation(observation_id):
             observation_date,
             category,
             description,
+            is_important,
             observation_id,
             session["user_id"]
         ))
@@ -618,8 +760,10 @@ def edit_observation(observation_id):
 
     return render_template(
         "edit_observation.html",
-        observation=observation
+        observation=observation,
+        pet_categories=pet_categories
     )
+
 
 @main.route("/observations/delete/<int:observation_id>", methods=["POST"])
 @login_required
@@ -900,3 +1044,65 @@ def reset_password():
 
     flash("Your password was reset successfully. You can now log in.")
     return redirect(url_for("main.login"))
+
+@main.route("/calendar")
+@login_required
+def calendar():
+    db = get_db()
+
+    pets = db.execute(
+        """
+        SELECT id, name
+        FROM pets
+        WHERE user_id = ?
+        ORDER BY name
+        """,
+        (session["user_id"],)
+    ).fetchall()
+
+    pets = [dict(pet) for pet in pets]
+
+    activities = db.execute(
+        """
+        SELECT
+            care_activities.id,
+            care_activities.pet_id,
+            care_activities.activity_type AS event_type,
+            care_activities.activity_date AS event_date,
+            care_activities.notes AS description,
+            care_activities.is_important,
+            pets.name AS pet_name,
+            'activity' AS event_category
+        FROM care_activities
+        JOIN pets ON care_activities.pet_id = pets.id
+        WHERE pets.user_id = ?
+        """,
+        (session["user_id"],)
+    ).fetchall()
+
+    observations = db.execute(
+        """
+        SELECT
+            wellness_observations.id,
+            wellness_observations.pet_id,
+            wellness_observations.category AS event_type,
+            wellness_observations.observation_date AS event_date,
+            wellness_observations.description,
+            wellness_observations.is_important,
+            pets.name AS pet_name,
+            'observation' AS event_category
+        FROM wellness_observations
+        JOIN pets ON wellness_observations.pet_id = pets.id
+        WHERE pets.user_id = ?
+        """,
+        (session["user_id"],)
+    ).fetchall()
+
+    events = [dict(event) for event in activities]
+    events.extend(dict(event) for event in observations)
+
+    return render_template(
+        "calendar.html",
+        pets=pets,
+        events=events
+    )

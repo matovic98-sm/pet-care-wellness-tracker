@@ -17,8 +17,8 @@
             <span class="brand-paw">🐾</span> Pet Care & Wellness Tracker
         </a>
 
-        <a href="{{ url_for('main.view_observations') }}" class="btn btn-nav btn-sm">
-            Back to Wellness Journal
+        <a href="{{ url_for('main.home') }}" class="btn btn-nav btn-sm">
+            Back to Dashboard
         </a>
     </div>
 </nav>
@@ -59,17 +59,15 @@
                     <input type="date" class="form-control"
                            id="observation_date" name="observation_date" required>
                 </div>
-
+               
                 <div class="mb-3">
                     <label for="category" class="form-label">Observation Category</label>
-                    <select class="form-select" id="category" name="category" required>
-                        <option value="">Select a category</option>
-                        <option value="Behavior Change">Behavior Change</option>
-                        <option value="Food">Food or Diet</option>
-                        <option value="Potential Sensitivity">Potential Sensitivity</option>
-                        <option value="Health">General Health</option>
-                        <option value="Other">Other</option>
+                    <select class="form-select" id="category" name="category" required disabled>
+                        <option value="">Select a pet first</option>
                     </select>
+                    <div class="form-text">
+                        Available categories depend on the tracking categories selected for your pet.
+                    </div>
                 </div>
 
                 <div class="mb-4">
@@ -78,6 +76,17 @@
                               name="description" rows="4"
                               placeholder="Describe what you noticed..."
                               required></textarea>
+                </div>
+
+                <div class="form-check mb-4">
+                    <input class="form-check-input" type="checkbox"
+                        id="is_important" name="is_important" value="1">
+                    <label class="form-check-label" for="is_important">
+                        Mark as Important
+                    </label>
+                    <div class="form-text">
+                        Important records will appear first on your care calendar.
+                    </div>
                 </div>
 
                 <div class="d-flex flex-wrap gap-2">
@@ -96,6 +105,12 @@
     </div>
 
 </main>
+
+<script id="pet-categories" type="application/json">
+    {{ pet_categories | tojson }}
+</script>
+
+<script src="{{ url_for('static', filename='js/observation-form.js') }}"></script>
 
 </body>
 </html>

@@ -51,26 +51,19 @@
                 </div>
 
                 <div class="mb-3">
-                    <label for="activity_type" class="form-label">Activity Type</label>
+                    <label for="activity_type" class="form-label">Activity Category</label>
                     <select class="form-select" id="activity_type"
                             name="activity_type" required>
-                        <option value="Feeding"
-                            {% if activity.activity_type == "Feeding" %}selected{% endif %}>
-                            Feeding
-                        </option>
-                        <option value="Medication"
-                            {% if activity.activity_type == "Medication" %}selected{% endif %}>
-                            Medication
-                        </option>
-                        <option value="Grooming"
-                            {% if activity.activity_type == "Grooming" %}selected{% endif %}>
-                            Grooming
-                        </option>
-                        <option value="Exercise"
-                            {% if activity.activity_type == "Exercise" %}selected{% endif %}>
-                            Exercise
-                        </option>
+                        {% for category in pet_categories %}
+                            <option value="{{ category }}"
+                                {% if activity.activity_type == category %}selected{% endif %}>
+                                {{ category }}
+                            </option>
+                        {% endfor %}
                     </select>
+                    <div class="form-text">
+                        Available categories depend on the tracking categories selected for your pet.
+                    </div>
                 </div>
 
                 <div class="mb-3">
@@ -84,6 +77,18 @@
                     <label for="notes" class="form-label">Notes</label>
                     <textarea class="form-control" id="notes"
                               name="notes" rows="4">{{ activity.notes or "" }}</textarea>
+                </div>
+
+                <div class="form-check mb-4">
+                    <input class="form-check-input" type="checkbox"
+                        id="is_important" name="is_important" value="1"
+                        {% if activity.is_important %}checked{% endif %}>
+                    <label class="form-check-label" for="is_important">
+                        Mark as Important
+                    </label>
+                    <div class="form-text">
+                        Important records will appear first on your care calendar.
+                    </div>
                 </div>
 
                 <div class="d-flex flex-wrap gap-2">
