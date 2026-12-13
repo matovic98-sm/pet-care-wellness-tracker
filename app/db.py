@@ -77,6 +77,24 @@ def init_db():
         "ALTER TABLE pets ADD COLUMN photo_position TEXT DEFAULT '50% 50%'"
         )
 
+    if "sex" not in pet_columns:
+        db.execute(
+        "ALTER TABLE pets ADD COLUMN sex TEXT DEFAULT 'Unknown'"
+        )
+    
+
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS pet_tracking_categories (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            pet_id INTEGER NOT NULL,
+            category_name TEXT NOT NULL,
+            is_custom INTEGER NOT NULL DEFAULT 0,
+            FOREIGN KEY (pet_id) REFERENCES pets (id)
+                ON DELETE CASCADE,
+            UNIQUE (pet_id, category_name)
+        )
+    """)
+
     db.execute("""
         CREATE TABLE IF NOT EXISTS care_activities (
             id INTEGER PRIMARY KEY AUTOINCREMENT,

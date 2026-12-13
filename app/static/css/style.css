@@ -274,7 +274,7 @@ main {
 
 .photo-preview-frame {
     width: 100%;
-    height: 200px;
+    height: clamp(300px, 35vw, 450px);
     overflow: hidden;
     border-radius: 14px;
     background-color: var(--green-light);
@@ -294,4 +294,10 @@ main {
     object-position: 50% 50%;
     user-select: none;
     -webkit-user-drag: none;
+}
+
+@media (max-width: 767px) {
+    .pet-photo-container {
+        height: 260px;
+    }
 }
