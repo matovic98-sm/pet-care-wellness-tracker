@@ -195,7 +195,7 @@ def add_pet():
         """INSERT INTO pets
         (user_id, name, animal_type, sex, breed, age, weight, weight_unit,
         photo_filename, photo_position)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (
             session["user_id"],
             name,
@@ -930,7 +930,6 @@ def login():
         session["user_id"] = user["id"]
         session["username"] = user["username"]
 
-        flash("You have successfully logged in!")
         return redirect(url_for("main.home"))
 
     return render_template("login.html")
@@ -939,7 +938,6 @@ def login():
 @main.route("/logout", methods=["POST"])
 def logout():
     session.clear()
-    flash("You have successfully logged out.")
     return redirect(url_for("main.login"))
 
 @main.route("/account/recovery", methods=["GET", "POST"])
