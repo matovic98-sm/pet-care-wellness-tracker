@@ -281,9 +281,14 @@ document.addEventListener("DOMContentLoaded", function () {
             eventCard.className = `calendar-event-item ${event.event_category}`;
 
             const title = document.createElement("h3");
-            title.textContent = Number(event.is_important) === 1
-                ? `★ ${event.event_type} (Important)`
+
+            const displayTitle = event.title
+                ? `${event.title} — ${event.event_type}`
                 : event.event_type;
+
+            title.textContent = Number(event.is_important) === 1
+                ? `★ ${displayTitle} (Important)`
+                : displayTitle;
 
             const petName = document.createElement("p");
             petName.textContent = `Pet: ${event.pet_name}`;

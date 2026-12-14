@@ -51,13 +51,6 @@
                 </div>
 
                 <div class="mb-3">
-                    <label for="observation_date" class="form-label">Date</label>
-                    <input type="date" class="form-control"
-                           id="observation_date" name="observation_date"
-                           value="{{ observation.observation_date }}" required>
-                </div>
-
-                <div class="mb-3">
                     <label for="category" class="form-label">Observation Category</label>
                     <select class="form-select" id="category" name="category" required>
                         {% for category in pet_categories %}
@@ -70,6 +63,22 @@
                     <div class="form-text">
                         Available categories depend on the tracking categories selected for your pet.
                     </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="title" class="form-label">Observation Title</label>
+                    <input type="text" class="form-control"
+                           id="title" name="title"
+                           value="{{ observation.title or '' }}"
+                           maxlength="100"
+                           placeholder="e.g., Changes in Appetite">
+                </div>
+
+                <div class="mb-3">
+                    <label for="observation_date" class="form-label">Date</label>
+                    <input type="date" class="form-control"
+                           id="observation_date" name="observation_date"
+                           value="{{ observation.observation_date }}" required>
                 </div>
 
                 <div class="mb-4">

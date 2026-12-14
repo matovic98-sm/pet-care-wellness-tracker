@@ -134,6 +134,12 @@ def init_db():
             ADD COLUMN is_important INTEGER NOT NULL DEFAULT 0
         """)
 
+    if "title" not in care_columns:
+        db.execute("""
+            ALTER TABLE care_activities
+            ADD COLUMN title TEXT NOT NULL DEFAULT ''
+        """)
+
     observation_columns = [
         column["name"]
         for column in db.execute(
@@ -145,6 +151,12 @@ def init_db():
         db.execute("""
             ALTER TABLE wellness_observations
             ADD COLUMN is_important INTEGER NOT NULL DEFAULT 0
+        """)
+
+    if "title" not in observation_columns:
+        db.execute("""
+            ALTER TABLE wellness_observations
+            ADD COLUMN title TEXT NOT NULL DEFAULT ''
         """)
 
     db.commit()

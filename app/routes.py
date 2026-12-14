@@ -381,6 +381,7 @@ def add_activity():
 
     if request.method == "POST":
         pet_id = request.form.get("pet_id")
+        title = request.form.get("title", "").strip()
         activity_type = request.form.get("activity_type", "").strip()
         activity_date = request.form.get("activity_date", "").strip()
         notes = request.form.get("notes", "").strip()
@@ -418,9 +419,9 @@ def add_activity():
 
         db.execute(
             """INSERT INTO care_activities
-            (pet_id, activity_type, activity_date, notes, is_important)
-            VALUES (?, ?, ?, ?, ?)""",
-            (pet_id, activity_type, activity_date, notes, is_important)
+            (pet_id, activity_type, activity_date, notes, is_important, title)
+            VALUES (?, ?, ?, ?, ?, ?)""",
+        (pet_id, activity_type, activity_date, notes, is_important, title)
         )
         
         db.commit()
@@ -501,7 +502,8 @@ def edit_activity(activity_id):
     if activity["activity_type"] not in pet_categories:
         pet_categories.append(activity["activity_type"])
 
-    if request.method == "POST":
+    if request.method == "POST":      
+        title = request.form.get("title", "").strip()
         activity_type = request.form.get("activity_type", "").strip()
         activity_date = request.form.get("activity_date", "").strip()
         notes = request.form.get("notes", "").strip()
@@ -523,7 +525,8 @@ def edit_activity(activity_id):
 
         db.execute("""
             UPDATE care_activities
-            SET activity_type = ?,
+            SET title = ?,
+                activity_type = ?,
                 activity_date = ?,
                 notes = ?,
                 is_important = ?
@@ -532,6 +535,7 @@ def edit_activity(activity_id):
                 SELECT id FROM pets WHERE user_id = ?
             )
         """, (
+            title,
             activity_type,
             activity_date,
             notes,
@@ -591,6 +595,7 @@ def add_observation():
         pet_id = request.form.get("pet_id")
         observation_date = request.form.get("observation_date", "").strip()
         category = request.form.get("category", "").strip()
+        title = request.form.get("title", "").strip()
         description = request.form.get("description", "").strip()
         is_important = 1 if request.form.get("is_important") == "1" else 0
 
@@ -626,9 +631,16 @@ def add_observation():
 
         db.execute("""
             INSERT INTO wellness_observations
-            (pet_id, observation_date, category, description, is_important)
-            VALUES (?, ?, ?, ?, ?)
-        """, (pet_id, observation_date, category, description, is_important))
+            (pet_id, observation_date, category, title, description, is_important)
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, (
+            pet_id,
+            observation_date,
+            category,
+            title,
+            description,
+            is_important
+        ))
 
         db.commit()
 
@@ -712,6 +724,7 @@ def edit_observation(observation_id):
     if request.method == "POST":
         observation_date = request.form.get("observation_date", "").strip()
         category = request.form.get("category", "").strip()
+        title = request.form.get("title", "").strip()
         description = request.form.get("description", "").strip()
         is_important = (
             1 if request.form.get("is_important") == "1" else 0
@@ -739,6 +752,7 @@ def edit_observation(observation_id):
             UPDATE wellness_observations
             SET observation_date = ?,
                 category = ?,
+                title = ?,
                 description = ?,
                 is_important = ?
             WHERE id = ?
@@ -748,6 +762,7 @@ def edit_observation(observation_id):
         """, (
             observation_date,
             category,
+            title,
             description,
             is_important,
             observation_id,
@@ -1067,6 +1082,7 @@ def calendar():
         SELECT
             care_activities.id,
             care_activities.pet_id,
+            care_activities.title,
             care_activities.activity_type AS event_type,
             care_activities.activity_date AS event_date,
             care_activities.notes AS description,
@@ -1085,6 +1101,7 @@ def calendar():
         SELECT
             wellness_observations.id,
             wellness_observations.pet_id,
+            wellness_observations.title,
             wellness_observations.category AS event_type,
             wellness_observations.observation_date AS event_date,
             wellness_observations.description,

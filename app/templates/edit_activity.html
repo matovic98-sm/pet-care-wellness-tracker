@@ -67,6 +67,15 @@
                 </div>
 
                 <div class="mb-3">
+                    <label for="title" class="form-label">Activity Title (Optional)</label>
+                    <input type="text" class="form-control"
+                           id="title" name="title"
+                           value="{{ activity.title or '' }}"
+                           maxlength="100"
+                           placeholder="e.g., Morning Feeding">
+                </div>
+
+                <div class="mb-3">
                     <label for="activity_date" class="form-label">Date</label>
                     <input type="date" class="form-control"
                            id="activity_date" name="activity_date"
