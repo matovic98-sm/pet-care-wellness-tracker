@@ -897,7 +897,6 @@ def register():
         session["user_id"] = user_id
         session["username"] = username
 
-        flash("Your account was created successfully!")
         return redirect(url_for("main.home"))
 
     return render_template("register.html")

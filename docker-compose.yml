@@ -7,7 +7,9 @@ services:
       SECRET_KEY: ${SECRET_KEY:-dev-only-change-this-secret}
     volumes:
       - pet-care-data:/app/instance
+      - pet-care-uploads:/app/app/static/uploads/pets
     restart: unless-stopped
 
 volumes:
   pet-care-data:
+  pet-care-uploads:
