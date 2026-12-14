@@ -68,6 +68,10 @@ main {
     box-shadow: 0 3px 12px rgba(45, 65, 50, 0.06);
 }
 
+.section-card.account-settings-card {
+    padding: 28px;
+}
+
 .section-card .card-header {
     background-color: transparent;
     border-bottom: 1px solid #eeeeea;
