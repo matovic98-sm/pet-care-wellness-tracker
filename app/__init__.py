@@ -2,7 +2,7 @@ import os
 from flask import Flask
 
 
-def create_app():
+def create_app(test_config=None):
     app = Flask(__name__)
 
     app.config["SECRET_KEY"] = os.environ.get(
@@ -18,6 +18,9 @@ def create_app():
     )
 
     app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
+
+    if test_config is not None:
+        app.config.update(test_config)
 
     os.makedirs(app.instance_path, exist_ok=True)
     os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
