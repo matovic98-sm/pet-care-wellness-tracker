@@ -17,6 +17,9 @@ def add_pet(client, name="Milo"):
             "tracking_categories": [
                 "Feeding & Nutrition",
                 "Exercise & Activity",
+                "Medication & Preventative Care",
+                "Cleaning & Hygiene",
+                "Supply Tracking",
             ],
         },
         follow_redirects=True,

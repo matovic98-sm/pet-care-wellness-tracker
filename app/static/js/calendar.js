@@ -61,14 +61,14 @@ document.addEventListener("DOMContentLoaded", function () {
             .filter(event => event.event_date === date)
             .sort((a, b) => {
                 const importanceDifference =
-                    Number(b.is_important) - Number(a.is_important);
+                    Number(b.is_important || 0) - Number(a.is_important || 0);
 
                 if (importanceDifference !== 0) {
                     return importanceDifference;
                 }
 
-                const categoryDifference = a.event_type.localeCompare(
-                    b.event_type,
+                const categoryDifference = String(a.event_type || "").localeCompare(
+                    String(b.event_type || ""),
                     undefined,
                     { sensitivity: "base" }
                 );
@@ -176,9 +176,13 @@ document.addEventListener("DOMContentLoaded", function () {
                     label.className =
                         `calendar-event-label ${event.event_category}`;
 
+                    const eventLabel = event.event_category === "reminder"
+                        ? event.title
+                        : event.event_type;
+
                     label.title = Number(event.is_important) === 1
-                        ? `Important: ${event.event_type} - ${event.pet_name}`
-                        : `${event.event_type} - ${event.pet_name}`;
+                        ? `Important: ${eventLabel} - ${event.pet_name}`
+                        : `${eventLabel} - ${event.pet_name}`;
 
                     const petMarker = document.createElement("span");
                     petMarker.className =
@@ -196,7 +200,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
                     const category = document.createElement("span");
                     category.className = "calendar-event-category";
-                    category.textContent = event.event_type;
+
+                    category.textContent = event.event_category === "reminder"
+                        ? event.title
+                        : event.event_type;
 
                     label.appendChild(category);
                     labels.appendChild(label);
@@ -280,15 +287,127 @@ document.addEventListener("DOMContentLoaded", function () {
             const eventCard = document.createElement("div");
             eventCard.className = `calendar-event-item ${event.event_category}`;
 
+            const titleRow = document.createElement("div");
+            titleRow.className = "d-flex justify-content-between align-items-start gap-2";
+
             const title = document.createElement("h3");
+            title.className = "mb-1";
 
             const displayTitle = event.title
-                ? `${event.title} — ${event.event_type}`
-                : event.event_type;
+                ? event.event_category === "reminder"
+                    ? event.event_type
+                        ? `${event.title} — ${event.event_type}`
+                        : event.title
+                    : event.title
+                : event.event_type || "Reminder";
 
             title.textContent = Number(event.is_important) === 1
                 ? `★ ${displayTitle} (Important)`
                 : displayTitle;
+
+            titleRow.appendChild(title);
+
+            if (event.event_category === "reminder") {
+                if (event.status === "scheduled") {
+                    const reminderButtons = document.createElement("div");
+                    reminderButtons.className = "d-flex flex-wrap gap-2";
+
+                    const editButton = document.createElement("button");
+                    editButton.type = "button";
+                    editButton.className = "btn btn-sm btn-outline-secondary";
+                    editButton.innerHTML = '<i class="bi bi-pencil"></i> Edit';
+
+                    editButton.addEventListener("click", function () {
+                        document.dispatchEvent(
+                            new CustomEvent("edit-reminder", {
+                                detail: event
+                            })
+                        );
+                    });
+
+                    const completeButton = document.createElement("button");
+                    completeButton.type = "button";
+                    completeButton.className = "btn btn-sm btn-outline-success";
+                    completeButton.innerHTML = '<i class="bi bi-check-circle"></i> Complete';
+
+                    completeButton.addEventListener("click", function () {
+                        if (confirm("Mark this reminder as completed?")) {
+                            const form = document.createElement("form");
+                            form.method = "POST";
+                            form.action = `/reminders/${event.id}/complete`;
+
+                            document.body.appendChild(form);
+                            form.submit();
+                        }
+                    });
+
+                    reminderButtons.appendChild(editButton);
+                    reminderButtons.appendChild(completeButton);
+
+                    const deleteButton = document.createElement("button");
+                    deleteButton.type = "button";
+                    deleteButton.className = "btn btn-sm btn-outline-danger";
+                    deleteButton.innerHTML = '<i class="bi bi-trash"></i> Delete';
+
+                    deleteButton.addEventListener("click", function () {
+                        if (confirm("Are you sure you want to delete this reminder?")) {
+                            const form = document.createElement("form");
+                            form.method = "POST";
+                            form.action = `/reminders/${event.id}/delete`;
+
+                            const scopeInput = document.createElement("input");
+                            scopeInput.type = "hidden";
+                            scopeInput.name = "delete_scope";
+                            scopeInput.value = "this";
+
+                            form.appendChild(scopeInput);
+                            document.body.appendChild(form);
+                            form.submit();
+                        }
+                    });
+
+                    reminderButtons.appendChild(deleteButton);
+
+                    if (event.recurrence !== "none") {
+                        const deleteFutureButton = document.createElement("button");
+                        deleteFutureButton.type = "button";
+                        deleteFutureButton.className = "btn btn-sm btn-outline-danger";
+                        deleteFutureButton.innerHTML =
+                            '<i class="bi bi-trash3"></i> Delete Future';
+
+                        deleteFutureButton.addEventListener("click", function () {
+                            if (confirm(
+                                "Delete all future scheduled occurrences of this reminder?"
+                            )) {
+                                const form = document.createElement("form");
+                                form.method = "POST";
+                                form.action = `/reminders/${event.id}/delete`;
+
+                                const scopeInput = document.createElement("input");
+                                scopeInput.type = "hidden";
+                                scopeInput.name = "delete_scope";
+                                scopeInput.value = "following";
+
+                                form.appendChild(scopeInput);
+                                document.body.appendChild(form);
+                                form.submit();
+                            }
+                        });
+
+                        reminderButtons.appendChild(deleteFutureButton);
+                    }
+
+                    titleRow.appendChild(reminderButtons);
+
+                } else if (event.status === "completed") {
+                    const completedLabel = document.createElement("span");
+                    completedLabel.className = "badge bg-success flex-shrink-0";
+                    completedLabel.innerHTML =
+                        '<i class="bi bi-check-circle-fill me-1"></i> Completed';
+
+                    titleRow.appendChild(completedLabel);
+                }
+            }
 
             const petName = document.createElement("p");
             petName.textContent = `Pet: ${event.pet_name}`;
@@ -297,11 +416,20 @@ document.addEventListener("DOMContentLoaded", function () {
             eventType.textContent =
                 event.event_category === "activity"
                     ? "Care Activity"
-                    : "Wellness Observation";
+                    : event.event_category === "observation"
+                        ? "Wellness Observation"
+                        : "Reminder";
 
-            eventCard.appendChild(title);
+            eventCard.appendChild(titleRow);
             eventCard.appendChild(petName);
             eventCard.appendChild(eventType);
+
+            if (event.event_category === "reminder") {
+                const reminderDetails = document.createElement("p");
+                reminderDetails.textContent =
+                    `Time: ${event.event_time} — Status: ${event.status.replace("_", " ")}`;
+                eventCard.appendChild(reminderDetails);
+            }
 
             if (event.description) {
                 const description = document.createElement("p");

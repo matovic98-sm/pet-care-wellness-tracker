@@ -24,6 +24,20 @@
     </nav>
 
     <main class="container py-5">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show mb-4"
+                         role="alert">
+                        {{ message }}
+                        <button type="button"
+                                class="btn-close"
+                                data-bs-dismiss="alert"
+                                aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
         <div class="mb-4">
             <h1 class="page-heading">Care Calendar</h1>
             <p class="section-subtitle">
@@ -73,8 +87,188 @@
                                     Wellness Observations
                                 </label>
                             </div>
+
+                            <div class="form-check">
+                                <input class="form-check-input event-filter"
+                                       type="checkbox"
+                                       id="reminder-filter"
+                                       value="reminder"
+                                       checked>
+                                <label class="form-check-label" for="reminder-filter">
+                                    Reminders
+                                </label>
+                            </div>
                         </div>
                     </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="pet-card mb-4">
+            <div class="card-body p-4">
+                <button class="btn btn-link text-decoration-none p-0 w-100 text-start reminder-form-toggle"
+                        type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#reminder-form"
+                        aria-expanded="false"
+                        aria-controls="reminder-form">
+                    <h2 class="h5 mb-0">
+                        <i class="bi bi-bell me-2"></i>
+                        Create a Reminder
+                        <i class="bi bi-chevron-down ms-2"></i>
+                    </h2>
+                </button>
+
+                <div class="collapse mt-4" id="reminder-form">
+                    <form method="POST"
+                          action="{{ url_for('main.add_reminder') }}"
+                          id="reminder-form-element">
+
+                        <input type="hidden" name="occurrence_id" id="reminder-occurrence-id">
+                        <input type="hidden" name="edit_scope" id="reminder-edit-scope">
+
+                        <div class="row g-3">
+                            <div class="col-12 d-none" id="reminder-edit-options">
+                                <label class="form-label">What would you like to change?</label>
+
+                                <div class="form-check">
+                                    <input class="form-check-input"
+                                           type="radio"
+                                           name="edit_scope_choice"
+                                           id="edit-this-occurrence"
+                                           value="this"
+                                           checked>
+                                    <label class="form-check-label" for="edit-this-occurrence">
+                                        Only this occurrence
+                                    </label>
+                                </div>
+
+                                <div class="form-check">
+                                    <input class="form-check-input"
+                                           type="radio"
+                                           name="edit_scope_choice"
+                                           id="edit-following-occurrences"
+                                           value="following">
+                                    <label class="form-check-label" for="edit-following-occurrences">
+                                        This and all following occurrences
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="pet_id" class="form-label">
+                                    Pet <span class="text-danger">*</span>
+                                </label>
+
+                                <select id="pet_id"
+                                        name="pet_id"
+                                        class="form-select"
+                                        required>
+                                    <option value="">Select a pet</option>
+                                    {% for pet in pets %}
+                                        <option value="{{ pet.id }}">
+                                            {{ pet.name }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="category" class="form-label">
+                                    Category
+                                </label>
+
+                                <select id="category"
+                                        name="category"
+                                        class="form-select">
+                                    <option value="">Select a pet first</option>
+                                </select>
+
+                                <div class="form-text">
+                                    Categories depend on the tracking categories
+                                    selected for your pet. This field is optional.
+                                </div>
+                            </div>
+
+                            <div class="col-12">
+                                <label for="reminder-title" class="form-label">
+                                    Title <span class="text-danger">*</span>
+                                </label>
+
+                                <input type="text"
+                                       id="reminder-title"
+                                       name="title"
+                                       class="form-control"
+                                       maxlength="100"
+                                       placeholder="e.g., Give Milo his medication"
+                                       required>
+                            </div>
+
+                            <div class="col-12">
+                                <label for="reminder-description" class="form-label">
+                                    Description
+                                </label>
+
+                                <textarea id="reminder-description"
+                                          name="description"
+                                          class="form-control"
+                                          rows="3"
+                                          placeholder="Add any additional details or instructions (optional)"></textarea>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="reminder-date" class="form-label">
+                                    Date <span class="text-danger">*</span>
+                                </label>
+
+                                <input type="date"
+                                       id="reminder-date"
+                                       name="due_date"
+                                       class="form-control"
+                                       required>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="reminder-time" class="form-label">
+                                    Time <span class="text-danger">*</span>
+                                </label>
+
+                                <input type="time"
+                                       id="reminder-time"
+                                       name="due_time"
+                                       class="form-control"
+                                       required>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="reminder-recurrence" class="form-label">
+                                    Repeat
+                                </label>
+
+                                <select id="reminder-recurrence"
+                                        name="recurrence"
+                                        class="form-select">
+                                    <option value="none">Does not repeat</option>
+                                    <option value="daily">Daily</option>
+                                    <option value="weekly">Weekly</option>
+                                    <option value="monthly">Monthly</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mt-4">
+                            <button type="submit" class="btn btn-dark-green" id="reminder-submit">
+                                <i class="bi bi-plus-circle me-2"></i>
+                                Create Reminder
+                            </button>
+
+                            <button type="button"
+                                    class="btn btn-outline-secondary d-none"
+                                    id="reminder-cancel-edit">
+                                Cancel Edit
+                            </button>
+                        </div>
+                    </form>
                 </div>
             </div>
         </section>
@@ -129,6 +323,11 @@
                             <span class="calendar-legend-item">
                                 <span class="calendar-pet-marker observation"></span>
                                 Wellness Observation
+                            </span>
+
+                            <span class="calendar-legend-item">
+                                <span class="calendar-pet-marker reminder"></span>
+                                Reminder
                             </span>
 
                             <span class="calendar-legend-item">
@@ -194,7 +393,12 @@
         {{ pets | tojson }}
     </script>
 
+    <script id="pet-categories" type="application/json">
+        {{ pet_categories | tojson }}
+    </script>
+
     <script src="{{ url_for('static', filename='js/calendar.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/reminder-form.js') }}"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
