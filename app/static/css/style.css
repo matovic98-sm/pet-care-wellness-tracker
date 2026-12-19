@@ -357,7 +357,6 @@ main {
     color: var(--text-dark);
 }
 
-/* Pet legend */
 .pet-legend {
     display: flex;
     flex-wrap: wrap;
@@ -413,6 +412,11 @@ main {
     color: #87552e;
 }
 
+.calendar-event-label.reminder {
+    background-color: #E8EFF5;
+    color: #315B83;
+}
+
 .calendar-pet-marker {
     display: inline-block;
     width: 9px;
@@ -427,6 +431,13 @@ main {
 
 .calendar-pet-marker.observation {
     border-radius: 2px;
+}
+
+.calendar-pet-marker.reminder {
+    width: 8px;
+    height: 8px;
+    margin: 2px 1px 0;
+    transform: rotate(45deg);
 }
 
 .calendar-event-category {
@@ -504,6 +515,10 @@ main {
 
 .calendar-event-item.observation {
     border-left-color: #c28b54;
+}
+
+.calendar-event-item.reminder {
+    border-left-color: #6489B3;
 }
 
 .calendar-event-item h3 {
@@ -688,4 +703,26 @@ body {
 
 main {
     flex: 1;
+}
+
+.btn-dark-green {
+    background-color: var(--green-dark);
+    border-color: var(--green-dark);
+    color: white;
+}
+
+.btn-dark-green:hover {
+    background-color: var(--green);
+    border-color: var(--green);
+    color: white;
+}
+
+.reminder-form-toggle,
+.reminder-form-toggle h2 {
+    color: var(--green-dark);
+}
+
+.reminder-form-toggle:hover,
+.reminder-form-toggle:hover h2 {
+    color: var(--green);
 }

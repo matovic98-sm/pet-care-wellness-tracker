@@ -159,4 +159,59 @@ def init_db():
             ADD COLUMN title TEXT NOT NULL DEFAULT ''
         """)
 
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS reminder_series (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            pet_id INTEGER NOT NULL,
+            title TEXT NOT NULL,
+            description TEXT,
+            category TEXT,
+            recurrence TEXT NOT NULL DEFAULT 'none'
+                CHECK (recurrence IN ('none', 'daily', 'weekly', 'monthly')),
+            anchor_day INTEGER,
+            is_active INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (pet_id) REFERENCES pets (id)
+                ON DELETE CASCADE
+        )
+    """)
+
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS reminder_occurrences (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            series_id INTEGER NOT NULL,
+            title TEXT NOT NULL,
+            description TEXT,
+            category TEXT,
+            due_date TEXT NOT NULL,
+            due_time TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'scheduled'
+                CHECK (status IN ('scheduled', 'completed')),
+            completed_at TEXT,
+            FOREIGN KEY (series_id) REFERENCES reminder_series (id)
+                ON DELETE CASCADE
+        )
+    """)
+
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS reminder_exceptions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            series_id INTEGER NOT NULL,
+            due_date TEXT NOT NULL,
+            UNIQUE (series_id, due_date),
+            FOREIGN KEY (series_id) REFERENCES reminder_series (id)
+                ON DELETE CASCADE
+        )
+    """)
+
+    db.execute("""
+        CREATE INDEX IF NOT EXISTS idx_reminder_series_pet
+        ON reminder_series (pet_id, is_active)
+    """)
+
+    db.execute("""
+        CREATE INDEX IF NOT EXISTS idx_reminder_occurrences_series_date
+        ON reminder_occurrences (series_id, due_date, due_time)
+    """)
+
     db.commit()

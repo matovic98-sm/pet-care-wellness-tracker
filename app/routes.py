@@ -1,5 +1,7 @@
 import os
 import uuid
+from calendar import monthrange
+from datetime import datetime, date, timedelta
 
 from flask import (
     Blueprint, render_template, request, redirect,
@@ -428,9 +430,9 @@ def add_activity():
 
         flash("Care activity recorded successfully!")
         return redirect(url_for("main.view_activities"))
-
+    
     pet_categories = {}
-
+        
     for pet in pets:
         categories = db.execute(
             """
@@ -441,7 +443,7 @@ def add_activity():
             """,
             (pet["id"],)
         ).fetchall()
-
+        
         pet_categories[str(pet["id"])] = [
             category["category_name"] for category in categories
         ]
@@ -1074,6 +1076,49 @@ def calendar():
 
     pets = [dict(pet) for pet in pets]
 
+    end_date = date.today() + timedelta(days=365)
+
+    recurring_series = db.execute(
+        """
+        SELECT
+            reminder_series.id,
+            reminder_series.recurrence,
+            reminder_series.anchor_day,
+            reminder_series.title,
+            reminder_series.description,
+            reminder_series.category
+        FROM reminder_series
+        JOIN pets
+            ON reminder_series.pet_id = pets.id
+        WHERE pets.user_id = ?
+            AND reminder_series.is_active = 1
+            AND reminder_series.recurrence != 'none'
+        """,
+        (session["user_id"],)
+    ).fetchall()
+
+    for series in recurring_series:
+        generate_future_reminders(db, series, end_date)
+
+    db.commit()
+
+    pet_categories = {}
+
+    for pet in pets:
+        categories = db.execute(
+            """
+            SELECT category_name
+            FROM pet_tracking_categories
+            WHERE pet_id = ?
+            ORDER BY category_name
+            """,
+            (pet["id"],)
+        ).fetchall()
+
+        pet_categories[str(pet["id"])] = [
+            category["category_name"] for category in categories
+        ]
+
     activities = db.execute(
         """
         SELECT
@@ -1113,10 +1158,629 @@ def calendar():
     ).fetchall()
 
     events = [dict(event) for event in activities]
+
+
+    reminders = db.execute(
+        """
+        SELECT
+            reminder_occurrences.id,
+            reminder_series.pet_id,
+            reminder_occurrences.title,
+            reminder_occurrences.description,
+            reminder_occurrences.category AS event_type,
+            reminder_occurrences.due_date AS event_date,
+            reminder_occurrences.due_time AS event_time,
+            reminder_occurrences.status,
+            reminder_series.id AS series_id,
+            reminder_series.recurrence,
+            reminder_series.anchor_day,
+            pets.name AS pet_name,
+            'reminder' AS event_category
+        FROM reminder_occurrences
+        JOIN reminder_series
+            ON reminder_occurrences.series_id = reminder_series.id
+        JOIN pets
+            ON reminder_series.pet_id = pets.id
+        WHERE pets.user_id = ?
+        """,
+        (session["user_id"],)
+    ).fetchall()
+
     events.extend(dict(event) for event in observations)
+    events.extend(dict(event) for event in reminders)
 
     return render_template(
         "calendar.html",
         pets=pets,
-        events=events
+        events=events,
+        pet_categories=pet_categories
     )
+
+
+@main.route("/reminders/add", methods=["POST"])
+@login_required
+def add_reminder():
+    db = get_db()
+
+    pet_id = request.form.get("pet_id", "").strip()
+    title = request.form.get("title", "").strip()
+    description = request.form.get("description", "").strip()
+    category = request.form.get("category", "").strip() or None
+    due_date = request.form.get("due_date", "").strip()
+    due_time = request.form.get("due_time", "").strip()
+    recurrence = request.form.get("recurrence", "none").strip()
+
+    if not all([pet_id, title, due_date, due_time]):
+        flash("Please complete all required reminder fields.")
+        return redirect(url_for("main.calendar"))
+
+    try:
+        pet_id = int(pet_id)
+    except ValueError:
+        flash("Please select a valid pet.")
+        return redirect(url_for("main.calendar"))
+
+    pet = db.execute(
+        "SELECT id FROM pets WHERE id = ? AND user_id = ?",
+        (pet_id, session["user_id"])
+    ).fetchone()
+
+    if pet is None:
+        flash("Please select one of your pets.")
+        return redirect(url_for("main.calendar"))
+
+    if category:
+        categories = db.execute(
+            """
+            SELECT category_name
+            FROM pet_tracking_categories
+            WHERE pet_id = ?
+            """,
+            (pet_id,)
+        ).fetchall()
+
+        valid_categories = [
+            item["category_name"] for item in categories
+        ]
+
+        if category not in valid_categories:
+            flash("Please select a valid tracking category for this pet.")
+            return redirect(url_for("main.calendar"))
+
+    try:
+        parsed_date = datetime.strptime(due_date, "%Y-%m-%d")
+        parsed_time = datetime.strptime(due_time, "%H:%M")
+
+        if parsed_date.strftime("%Y-%m-%d") != due_date:
+            raise ValueError
+
+        if parsed_time.strftime("%H:%M") != due_time:
+            raise ValueError
+
+    except ValueError:
+        flash("Please enter a valid reminder date and time.")
+        return redirect(url_for("main.calendar"))
+
+    allowed_recurrences = ["none", "daily", "weekly", "monthly"]
+
+    if recurrence not in allowed_recurrences:
+        flash("Please select a valid recurrence option.")
+        return redirect(url_for("main.calendar"))
+
+    anchor_day = (
+        parsed_date.day if recurrence == "monthly" else None
+    )
+
+    cursor = db.execute(
+        """
+        INSERT INTO reminder_series (
+            pet_id,
+            title,
+            description,
+            category,
+            recurrence,
+            anchor_day
+        )
+        VALUES (?, ?, ?, ?, ?, ?)
+        """,
+        (
+            pet_id,
+            title,
+            description or None,
+            category,
+            recurrence,
+            anchor_day
+        )
+    )
+
+    series_id = cursor.lastrowid
+
+    db.execute(
+        """
+        INSERT INTO reminder_occurrences (
+            series_id,
+            title,
+            description,
+            category,
+            due_date,
+            due_time
+        )
+        VALUES (?, ?, ?, ?, ?, ?)
+        """,
+        (
+            series_id,
+            title,
+            description or None,
+            category,
+            due_date,
+            due_time
+        )
+    )
+
+    db.commit()
+
+    flash("Reminder created successfully!", "success")
+    return redirect(url_for("main.calendar"))
+
+def get_next_reminder_date(current_due_date, recurrence, anchor_day=None):
+    if recurrence == "daily":
+        return current_due_date + timedelta(days=1)
+
+    if recurrence == "weekly":
+        return current_due_date + timedelta(weeks=1)
+
+    if recurrence == "monthly":
+        next_month = current_due_date.month + 1
+        next_year = current_due_date.year
+
+        if next_month > 12:
+            next_month = 1
+            next_year += 1
+
+        original_day = anchor_day or current_due_date.day
+        last_day = monthrange(next_year, next_month)[1]
+        next_day = min(original_day, last_day)
+
+        return date(next_year, next_month, next_day)
+
+    return None
+
+def generate_future_reminders(db, series, end_date):
+    latest = db.execute(
+        """
+        SELECT due_date, due_time
+        FROM reminder_occurrences
+        WHERE series_id = ?
+        ORDER BY due_date DESC, due_time DESC, id DESC
+        LIMIT 1
+        """,
+        (series["id"],)
+    ).fetchone()
+
+    if latest is None:
+        return
+
+    current_date = date.fromisoformat(latest["due_date"])
+
+    while True:
+        next_date = get_next_reminder_date(
+            current_date,
+            series["recurrence"],
+            series["anchor_day"]
+        )
+
+        if next_date is None or next_date > end_date:
+            break
+
+        next_date_string = next_date.isoformat()
+
+        existing = db.execute(
+            """
+            SELECT id
+            FROM reminder_occurrences
+            WHERE series_id = ? AND due_date = ?
+            """,
+            (series["id"], next_date_string)
+        ).fetchone()
+
+        deleted = db.execute(
+            """
+            SELECT id
+            FROM reminder_exceptions
+            WHERE series_id = ? AND due_date = ?
+            """,
+            (series["id"], next_date_string)
+        ).fetchone()
+
+        if existing is None and deleted is None:
+            db.execute(
+                """
+                INSERT INTO reminder_occurrences (
+                    series_id,
+                    title,
+                    description,
+                    category,
+                    due_date,
+                    due_time
+                )
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    series["id"],
+                    series["title"],
+                    series["description"],
+                    series["category"],
+                    next_date_string,
+                    latest["due_time"]
+                )
+            )
+
+        current_date = next_date
+
+@main.route("/reminders/<int:occurrence_id>/edit", methods=["POST"])
+@login_required
+def edit_reminder(occurrence_id):
+    db = get_db()
+
+    reminder = db.execute(
+        """
+        SELECT
+            ro.id,
+            ro.series_id,
+            ro.title,
+            ro.description,
+            ro.category,
+            ro.due_date,
+            ro.due_time,
+            ro.status,
+            rs.pet_id,
+            rs.recurrence,
+            rs.anchor_day
+        FROM reminder_occurrences AS ro
+        JOIN reminder_series AS rs
+            ON ro.series_id = rs.id
+        JOIN pets
+            ON rs.pet_id = pets.id
+        WHERE ro.id = ?
+            AND pets.user_id = ?
+        """,
+        (occurrence_id, session["user_id"])
+    ).fetchone()
+
+    if reminder is None:
+        flash("Reminder not found.")
+        return redirect(url_for("main.calendar"))
+
+    if reminder["status"] != "scheduled":
+        flash("Only scheduled reminders can be edited.")
+        return redirect(url_for("main.calendar"))
+
+    title = request.form.get("title", "").strip()
+    description = request.form.get("description", "").strip()
+    category = request.form.get("category", "").strip() or None
+    due_date = request.form.get("due_date", "").strip()
+    due_time = request.form.get("due_time", "").strip()
+    edit_scope = request.form.get("edit_scope_choice", "this")
+
+    if not all([title, due_date, due_time]):
+        flash("Please complete all required reminder fields.")
+        return redirect(url_for("main.calendar"))
+
+    if edit_scope not in ["this", "following"]:
+        flash("Please select a valid editing option.")
+        return redirect(url_for("main.calendar"))
+
+    if category:
+        categories = db.execute(
+            """
+            SELECT category_name
+            FROM pet_tracking_categories
+            WHERE pet_id = ?
+            """,
+            (reminder["pet_id"],)
+        ).fetchall()
+
+        valid_categories = [
+            item["category_name"] for item in categories
+        ]
+
+        if category not in valid_categories:
+            flash("Please select a valid tracking category for this pet.")
+            return redirect(url_for("main.calendar"))
+
+    try:
+        parsed_date = datetime.strptime(due_date, "%Y-%m-%d")
+        parsed_time = datetime.strptime(due_time, "%H:%M")
+
+        if parsed_date.strftime("%Y-%m-%d") != due_date:
+            raise ValueError
+
+        if parsed_time.strftime("%H:%M") != due_time:
+            raise ValueError
+
+    except ValueError:
+        flash("Please enter a valid reminder date and time.")
+        return redirect(url_for("main.calendar"))
+
+    new_date = parsed_date.date()
+    original_date = date.fromisoformat(reminder["due_date"])
+
+    new_anchor_day = (
+        new_date.day
+        if new_date != original_date
+        else reminder["anchor_day"]
+    )
+
+    if reminder["recurrence"] == "none":
+        edit_scope = "this"
+
+    if edit_scope == "this":
+        db.execute(
+            """
+            UPDATE reminder_occurrences
+            SET title = ?,
+                description = ?,
+                category = ?,
+                due_date = ?,
+                due_time = ?
+            WHERE id = ?
+                AND status = 'scheduled'
+            """,
+            (
+                title,
+                description or None,
+                category,
+                due_date,
+                due_time,
+                occurrence_id
+            )
+        )
+
+    else:
+        if reminder["recurrence"] == "monthly":
+            db.execute(
+                """
+                UPDATE reminder_series
+                SET title = ?,
+                    description = ?,
+                    category = ?,
+                    anchor_day = ?
+                WHERE id = ?
+                """,
+                (
+                    title,
+                    description or None,
+                    category,
+                    new_anchor_day,
+                    reminder["series_id"]
+                )
+            )
+        else:
+            db.execute(
+                """
+                UPDATE reminder_series
+                SET title = ?,
+                    description = ?,
+                    category = ?
+                WHERE id = ?
+                """,
+                (
+                    title,
+                    description or None,
+                    category,
+                    reminder["series_id"]
+                )
+            )
+
+        future_reminders = db.execute(
+            """
+            SELECT id, due_date
+            FROM reminder_occurrences
+            WHERE series_id = ?
+                AND status = 'scheduled'
+                AND due_date >= ?
+            ORDER BY due_date
+            """,
+            (
+                reminder["series_id"],
+                reminder["due_date"]
+            )
+        ).fetchall()
+
+        date_difference = (new_date - original_date).days
+
+        for future in future_reminders:
+            current_date = date.fromisoformat(future["due_date"])
+
+            if reminder["recurrence"] == "monthly":
+                month_difference = (
+                    (current_date.year - original_date.year) * 12
+                    + current_date.month
+                    - original_date.month
+                )
+
+                adjusted_date = new_date
+
+                for _ in range(month_difference):
+                    adjusted_date = get_next_reminder_date(
+                        adjusted_date,
+                        "monthly",
+                        new_anchor_day
+                    )
+
+            else:
+                adjusted_date = current_date + timedelta(
+                    days=date_difference
+                )
+
+            db.execute(
+                """
+                UPDATE reminder_occurrences
+                SET title = ?,
+                    description = ?,
+                    category = ?,
+                    due_date = ?,
+                    due_time = ?
+                WHERE id = ?
+                    AND status = 'scheduled'
+                """,
+                (
+                    title,
+                    description or None,
+                    category,
+                    adjusted_date.isoformat(),
+                    due_time,
+                    future["id"]
+                )
+            )
+
+    db.commit()
+
+    flash("Reminder updated successfully!", "success")
+    return redirect(url_for("main.calendar"))
+
+@main.route("/reminders/<int:occurrence_id>/complete", methods=["POST"])
+@login_required
+def complete_reminder(occurrence_id):
+    db = get_db()
+
+    reminder = db.execute(
+        """
+        SELECT
+            ro.id,
+            ro.title,
+            ro.description,
+            ro.category,
+            ro.due_date,
+            ro.due_time,
+            ro.status,
+            rs.id AS series_id,
+            rs.recurrence,
+            rs.anchor_day,
+            rs.is_active
+        FROM reminder_occurrences AS ro
+        JOIN reminder_series AS rs
+            ON ro.series_id = rs.id
+        JOIN pets
+            ON rs.pet_id = pets.id
+        WHERE ro.id = ?
+            AND pets.user_id = ?
+        """,
+        (occurrence_id, session["user_id"])
+    ).fetchone()
+
+    if reminder is None:
+        flash("Reminder not found.")
+        return redirect(url_for("main.calendar"))
+
+    if reminder["status"] == "completed":
+        flash("This reminder has already been completed.")
+        return redirect(url_for("main.calendar"))
+
+    # Mark the selected occurrence as completed.
+    completed_at = datetime.now().isoformat(timespec="seconds")
+
+    db.execute(
+        """
+        UPDATE reminder_occurrences
+        SET status = 'completed',
+            completed_at = ?
+        WHERE id = ?
+            AND status = 'scheduled'
+        """,
+        (completed_at, occurrence_id)
+    )
+
+    db.commit()
+
+    return redirect(url_for("main.calendar"))
+
+@main.route("/reminders/<int:occurrence_id>/delete", methods=["POST"])
+@login_required
+def delete_reminder(occurrence_id):
+    db = get_db()
+
+    reminder = db.execute(
+        """
+        SELECT
+            ro.id,
+            ro.series_id,
+            ro.due_date,
+            ro.status,
+            rs.recurrence
+        FROM reminder_occurrences AS ro
+        JOIN reminder_series AS rs
+            ON ro.series_id = rs.id
+        JOIN pets
+            ON rs.pet_id = pets.id
+        WHERE ro.id = ?
+            AND pets.user_id = ?
+        """,
+        (occurrence_id, session["user_id"])
+    ).fetchone()
+
+    if reminder is None:
+        flash("Reminder not found.")
+        return redirect(url_for("main.calendar"))
+
+    if reminder["status"] != "scheduled":
+        flash("Only scheduled reminders can be deleted.")
+        return redirect(url_for("main.calendar"))
+
+    delete_scope = request.form.get("delete_scope", "this")
+
+    if delete_scope not in ["this", "following"]:
+        flash("Please select a valid deletion option.")
+        return redirect(url_for("main.calendar"))
+
+    if reminder["recurrence"] == "none":
+        delete_scope = "this"
+
+    if delete_scope == "this":
+        if reminder["recurrence"] != "none":
+            db.execute(
+                """
+                INSERT OR IGNORE INTO reminder_exceptions (
+                    series_id,
+                    due_date
+                )
+                VALUES (?, ?)
+                """,
+                (reminder["series_id"], reminder["due_date"])
+            )
+
+        db.execute(
+            """
+            DELETE FROM reminder_occurrences
+            WHERE id = ?
+            """,
+            (occurrence_id,)
+        )
+
+        flash("Reminder deleted successfully!", "success")
+
+    else:
+        db.execute(
+            """
+            DELETE FROM reminder_occurrences
+            WHERE series_id = ?
+                AND status = 'scheduled'
+                AND due_date > ?
+            """,
+            (reminder["series_id"], reminder["due_date"])
+        )
+
+        db.execute(
+            """
+            UPDATE reminder_series
+            SET is_active = 0
+            WHERE id = ?
+            """,
+            (reminder["series_id"],)
+        )
+
+        flash("Future scheduled occurrences were deleted.", "success")
+
+    db.commit()
+
+    return redirect(url_for("main.calendar"))
