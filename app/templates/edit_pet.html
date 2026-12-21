@@ -100,26 +100,6 @@
                                value="{{ pet['age'] if pet['age'] is not none else '' }}">
                     </div>
 
-                    <div class="col-md-3">
-                        <label for="weight" class="form-label">Weight</label>
-                        <input type="number" class="form-control"
-                               id="weight" name="weight" min="0.01" step="0.01"
-                               value="{{ pet['weight'] if pet['weight'] is not none else '' }}">
-                    </div>
-
-                    <div class="col-md-3">
-                        <label for="weight_unit" class="form-label">Weight Unit</label>
-                        <select class="form-select" id="weight_unit"
-                                name="weight_unit">
-                            <option value="lbs" {% if pet['weight_unit'] == 'lbs' %}selected{% endif %}>
-                                Pounds (lbs)
-                            </option>
-                            <option value="kg" {% if pet['weight_unit'] == 'kg' %}selected{% endif %}>
-                                Kilograms (kg)
-                            </option>
-                        </select>
-                    </div>
-
                     <div class="col-12">
                         <hr class="my-2">
 

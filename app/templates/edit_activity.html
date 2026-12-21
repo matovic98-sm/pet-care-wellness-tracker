@@ -67,12 +67,84 @@
                 </div>
 
                 <div class="mb-3">
+                    <label for="subcategory" class="form-label">
+                        Activity Subcategory (Optional)
+                    </label>
+                    <select class="form-select" id="subcategory"
+                            name="subcategory">
+                        <option value="">No subcategory selected</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
                     <label for="title" class="form-label">Activity Title (Optional)</label>
                     <input type="text" class="form-control"
                            id="title" name="title"
                            value="{{ activity.title or '' }}"
                            maxlength="100"
                            placeholder="e.g., Morning Feeding">
+                </div>
+
+                <div id="measurements-section" class="mb-4">
+                    <h3 class="h5 section-title mb-2">Measurements</h3>
+                    <p class="form-text">
+                        View, update, or add measurements for this activity.
+                        Remove any measurements you no longer want recorded.
+                    </p>
+
+                    <div id="measurement-entries">
+                        {% for measurement in existing_measurements %}
+                            <div class="border rounded p-3 mb-3 measurement-entry">
+                                <input type="hidden" name="measurement_id[]"
+                                       value="{{ measurement.id }}">
+
+                                <input type="hidden" name="measurement_version_id[]"
+                                       value="{{ measurement.definition_version_id }}">
+
+                                <label class="form-label">
+                                    {{ measurement.measurement_name }}
+                                </label>
+
+                                {% if measurement.measurement_type == "numeric" %}
+                                    <input type="number"
+                                           name="measurement_value[]"
+                                           class="form-control mb-3"
+                                           step="any"
+                                           value="{{ measurement.numeric_value }}"
+                                           required>
+                                {% else %}
+                                    <select name="measurement_value[]"
+                                            class="form-select mb-3" required>
+                                        <option value="">Select a rating</option>
+                                        {% for rating, label in [(1, 'Very low'), (2, 'Low'), (3, 'Moderate'), (4, 'High'), (5, 'Very high')] %}
+                                            <option value="{{ rating }}"
+                                                {% if measurement.rating_value == rating %}selected{% endif %}>
+                                                {{ rating }} - {{ label }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                {% endif %}
+
+                                <label class="form-label">Optional label</label>
+                                <input type="text"
+                                       name="measurement_label[]"
+                                       class="form-control mb-3"
+                                       maxlength="100"
+                                       value="{{ measurement.measurement_label or '' }}"
+                                       placeholder="e.g., Before Feeding">
+
+                                <button type="button"
+                                        class="btn btn-outline-danger btn-sm remove-measurement">
+                                    Remove Measurement
+                                </button>
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    <button type="button" id="add-measurement"
+                            class="btn btn-outline-primary btn-sm">
+                        Add Another Measurement
+                    </button>
                 </div>
 
                 <div class="mb-3">
@@ -116,6 +188,20 @@
     </div>
 
 </main>
+
+<script id="measurement-definitions" type="application/json">
+    {{ measurement_definitions | tojson }}
+</script>
+
+<script id="subcategory-options" type="application/json">
+    {{ subcategory_options | tojson }}
+</script>
+
+<script id="existing-subcategory" type="application/json">
+    {{ activity.subcategory | tojson }}
+</script>
+
+<script src="{{ url_for('static', filename='js/edit-activity-form.js') }}"></script>
 
 </body>
 </html>

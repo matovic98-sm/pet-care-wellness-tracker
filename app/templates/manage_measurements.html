@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Measurements | Pet Care & Wellness Tracker</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<nav class="navbar navbar-dark">
+    <div class="container">
+        <a class="navbar-brand" href="{{ url_for('main.home') }}">
+            <span class="brand-paw">🐾</span> Pet Care & Wellness Tracker
+        </a>
+        <a href="{{ url_for(
+            'main.add_observation' if return_to == 'observation'
+            else 'main.add_activity'
+        ) }}" class="btn btn-nav btn-sm">
+            Back to Previous Page
+        </a>
+    </div>
+</nav>
+
+<main class="container py-5">
+
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close"
+                        data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="page-heading mb-2">Manage Measurements</h1>
+            <p class="section-subtitle mb-0">
+                View and edit the custom measurements you've created.
+            </p>
+        </div>
+
+        <a href="{{ url_for(
+            'main.add_measurement_definition',
+            return_to=return_to
+        ) }}"
+           class="btn btn-primary">
+            Create New Measurement
+        </a>
+    </div>
+
+    {% if measurements %}
+        <div class="row g-3">
+            {% for measurement in measurements %}
+                <div class="col-12 col-md-6 col-lg-4">
+                    <div class="card section-card h-100">
+                        <div class="card-body">
+                            <h2 class="h5 section-title">
+                                {{ measurement.name }}
+                            </h2>
+
+                            <p class="mb-2">
+                                <strong>Type:</strong>
+                                {{ measurement.measurement_type|capitalize }}
+                            </p>
+
+                            {% if measurement.unit %}
+                                <p class="mb-2">
+                                    <strong>Unit:</strong>
+                                    {{ measurement.unit }}
+                                </p>
+                            {% endif %}
+
+                            <p class="mb-3">
+                                <strong>Availability:</strong>
+                                {% if measurement.availability == "both" %}
+                                    Care Activities and Wellness Observations
+                                {% elif measurement.availability == "activity" %}
+                                    Care Activities
+                                {% else %}
+                                    Wellness Observations
+                                {% endif %}
+                            </p>
+
+                            {% if not measurement.is_active %}
+                                <p class="small text-muted">
+                                    Inactive measurement
+                                </p>
+                            {% endif %}
+
+                            {% if measurement.has_records %}
+                                <p class="small text-muted mb-3">
+                                    This measurement has historical records.
+                                    It can be deactivated but cannot be permanently deleted.
+                                </p>
+                            {% endif %}
+
+                            <div class="d-flex flex-wrap gap-2">
+
+                                <a href="{{ url_for(
+                                    'main.edit_measurement_definition',
+                                    definition_id=measurement.id,
+                                    return_to=return_to
+                                ) }}"
+                                   class="btn btn-outline-primary btn-sm">
+                                    Edit Measurement
+                                </a>
+
+                                <form method="POST"
+                                      action="{{ url_for(
+                                          'main.toggle_measurement_status',
+                                          definition_id=measurement.id
+                                      ) }}">
+                                    <input type="hidden"
+                                           name="return_to"
+                                           value="{{ return_to }}">
+
+                                    <button type="submit"
+                                            class="btn btn-outline-secondary btn-sm">
+                                        {% if measurement.is_active %}
+                                            Deactivate
+                                        {% else %}
+                                            Reactivate
+                                        {% endif %}
+                                    </button>
+                                </form>
+
+                                {% if not measurement.has_records %}
+                                    <form method="POST"
+                                          action="{{ url_for(
+                                              'main.delete_measurement_definition',
+                                              definition_id=measurement.id
+                                          ) }}"
+                                          onsubmit="return confirm('Are you sure you want to permanently delete this measurement?');">
+
+                                        <input type="hidden"
+                                               name="return_to"
+                                               value="{{ return_to }}">
+
+                                        <button type="submit"
+                                                class="btn btn-outline-danger btn-sm">
+                                            Delete
+                                        </button>
+                                    </form>
+                                {% endif %}
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="card section-card">
+            <div class="card-body text-center py-5">
+                <h2 class="h5 section-title">No measurements yet</h2>
+                <p class="section-subtitle mb-3">
+                    Create a custom measurement to track additional
+                    information about your pets.
+                </p>
+                <a href="{{ url_for(
+                    'main.add_measurement_definition',
+                    return_to=return_to
+                ) }}"
+                   class="btn btn-primary">
+                    Create Your First Measurement
+                </a>
+            </div>
+        </div>
+    {% endif %}
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>

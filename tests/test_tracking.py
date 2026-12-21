@@ -68,7 +68,9 @@ def test_user_can_add_wellness_observation(app, client):
             """
             SELECT pet_id, observation_date, category, title, description
             FROM wellness_observations
-            """
+            WHERE title = ?
+            """,
+            ("Increased activity",),
         ).fetchone()
 
     assert observation == (
@@ -151,7 +153,12 @@ def test_user_can_edit_wellness_observation(app, client):
 
     with sqlite3.connect(app.config["DATABASE"]) as connection:
         observation_id = connection.execute(
-            "SELECT id FROM wellness_observations"
+            """
+            SELECT id
+            FROM wellness_observations
+            WHERE title = ?
+            """,
+            ("Original observation",),
         ).fetchone()[0]
 
     response = client.post(
@@ -241,7 +248,12 @@ def test_user_can_delete_wellness_observation(app, client):
 
     with sqlite3.connect(app.config["DATABASE"]) as connection:
         observation_id = connection.execute(
-            "SELECT id FROM wellness_observations"
+            """
+            SELECT id
+            FROM wellness_observations
+            WHERE title = ?
+            """,
+            ("Test observation",),
         ).fetchone()[0]
 
     response = client.post(
@@ -326,7 +338,12 @@ def test_user_cannot_edit_another_users_wellness_observation(app, client):
 
     with sqlite3.connect(app.config["DATABASE"]) as connection:
         observation_id = connection.execute(
-            "SELECT id FROM wellness_observations"
+            """
+            SELECT id
+            FROM wellness_observations
+            WHERE title = ?
+            """,
+            ("Original observation",),
         ).fetchone()[0]
 
     client.post("/logout")
@@ -417,7 +434,12 @@ def test_user_cannot_delete_another_users_wellness_observation(app, client):
 
     with sqlite3.connect(app.config["DATABASE"]) as connection:
         observation_id = connection.execute(
-            "SELECT id FROM wellness_observations"
+            """
+            SELECT id
+            FROM wellness_observations
+            WHERE title = ?
+            """,
+            ("Activity observation",),
         ).fetchone()[0]
 
     client.post("/logout")

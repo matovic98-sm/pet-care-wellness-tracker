@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics | Pet Care & Wellness Tracker</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<nav class="navbar navbar-dark">
+    <div class="container">
+        <a class="navbar-brand" href="{{ url_for('main.home') }}">
+            <span class="brand-paw">🐾</span> Pet Care & Wellness Tracker
+        </a>
+
+        <a href="{{ url_for('main.home') }}" class="btn btn-nav btn-sm">
+            Back to Dashboard
+        </a>
+    </div>
+</nav>
+
+<main class="container py-5">
+
+    <div class="mb-4">
+        <h1 class="page-heading mb-2">Pet Care Analytics</h1>
+        <p class="section-subtitle mb-0">
+            Explore patterns in your pets' care routines and wellness over time.
+        </p>
+    </div>
+
+    <section class="pet-card p-4 mb-4">
+        <h2 class="h5 section-title mb-2">Analytics Filters</h2>
+        <p class="text-muted small mb-3">
+            Choose which pets and date range to include in your analytics.
+        </p>
+
+        {% if pets %}
+            <form method="GET" action="{{ url_for('main.analytics') }}">
+                <input type="hidden" name="filter_applied" value="1">
+
+                <div class="mb-4">
+                    <h3 class="h6 section-title mb-3">Select Pets</h3>
+
+                    <div class="d-flex flex-wrap gap-3">
+                        {% for pet in pets %}
+                            <div class="form-check">
+                                <input
+                                    class="form-check-input"
+                                    type="checkbox"
+                                    name="pet_ids"
+                                    value="{{ pet.id }}"
+                                    id="pet-{{ pet.id }}"
+                                    {% if pet.id in selected_pet_ids %}checked{% endif %}
+                                >
+                                <label class="form-check-label" for="pet-{{ pet.id }}">
+                                    {{ pet.name }}
+                                </label>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="row align-items-end g-3">
+                    <div class="col-md-5 col-lg-4">
+                        <label for="date_range" class="form-label fw-semibold">
+                            Date Range
+                        </label>
+
+                        <select
+                            class="form-select"
+                            id="date_range"
+                            name="date_range"
+                        >
+                            <option value="last_7_days"
+                                {% if date_range == "last_7_days" %}selected{% endif %}>
+                                Last 7 Days
+                            </option>
+
+                            <option value="last_30_days"
+                                {% if date_range == "last_30_days" %}selected{% endif %}>
+                                Last 30 Days
+                            </option>
+
+                            <option value="last_90_days"
+                                {% if date_range == "last_90_days" %}selected{% endif %}>
+                                Last 90 Days
+                            </option>
+
+                            <option value="last_6_months"
+                                {% if date_range == "last_6_months" %}selected{% endif %}>
+                                Last 6 Months
+                            </option>
+
+                            <option value="last_year"
+                                {% if date_range == "last_year" %}selected{% endif %}>
+                                Last Year
+                            </option>
+
+                            <option value="all_time"
+                                {% if date_range == "all_time" %}selected{% endif %}>
+                                All Time
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-auto">
+                        <button type="submit" class="btn btn-primary btn-sm">
+                            Apply Filters
+                        </button>
+
+                        <a
+                            href="{{ url_for('main.analytics') }}"
+                            class="btn btn-outline-primary btn-sm"
+                        >
+                            Reset Filters
+                        </a>
+                    </div>
+                </div>
+            </form>
+        {% else %}
+            <p class="text-muted mb-0">
+                Add a pet profile to start viewing analytics.
+            </p>
+        {% endif %}
+    </section>
+
+    <section class="mb-5">
+        <h2 class="h4 section-title mb-3">Overview</h2>
+
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="pet-card h-100 p-4">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="fs-2">🐾</span>
+                        <div>
+                            <p class="text-muted small mb-1">Pets Included</p>
+                            <p class="h3 section-title mb-0">
+                                {{ total_pets }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="pet-card h-100 p-4">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="fs-2">📋</span>
+                        <div>
+                            <p class="text-muted small mb-1">Care Activities</p>
+                            <p class="h3 section-title mb-0">
+                                {{ total_activities }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="pet-card h-100 p-4">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="fs-2">💚</span>
+                        <div>
+                            <p class="text-muted small mb-1">Wellness Observations</p>
+                            <p class="h3 section-title mb-0">
+                                {{ total_observations }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Care Goals -->
+    <section class="mb-5">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+            <div>
+                <h2 class="h4 section-title mb-2">Care Goals</h2>
+                <p class="text-muted mb-0">
+                    Track progress toward your pet care and wellness recording goals.
+                </p>
+            </div>
+
+            <a href="{{ url_for('main.add_goal') }}"
+            class="btn btn-primary btn-sm">
+                <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>
+                Create Goal
+            </a>
+        </div>
+
+        {% if care_goals %}
+            <div class="row g-3">
+                {% for goal in care_goals %}
+                    <div class="col-lg-6">
+                        <div class="pet-card h-100 p-4">
+                            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                                <div>
+                                    <h3 class="h5 section-title mb-1">
+                                        {{ goal.pet_name }}
+                                    </h3>
+                                    <p class="text-muted small mb-0">
+                                        {% if goal.record_type == "activity" %}
+                                            Care Activity
+                                        {% else %}
+                                            Wellness Observation
+                                        {% endif %}
+                                    </p>
+                                </div>
+
+                                <span class="badge rounded-pill bg-light text-dark">
+                                    {{ goal.frequency | capitalize }}
+                                </span>
+                            </div>
+
+                            <p class="mb-1 fw-semibold">
+                                {{ goal.category }}
+                            </p>
+
+                            {% if goal.subcategory %}
+                                <p class="text-muted small mb-3">
+                                    {{ goal.subcategory }}
+                                </p>
+                            {% else %}
+                                <p class="text-muted small mb-3">
+                                    All subcategories
+                                </p>
+                            {% endif %}
+
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="small fw-semibold">
+                                    Current Progress
+                                </span>
+                                <span class="small fw-semibold">
+                                    {{ goal.progress }} / {{ goal.target }}
+                                </span>
+                            </div>
+
+                            <div
+                                class="progress mb-2"
+                                role="progressbar"
+                                aria-label="Goal progress"
+                                aria-valuenow="{{ goal.progress_percent }}"
+                                aria-valuemin="0"
+                                aria-valuemax="100"
+                                style="height: 12px;"
+                            >
+                                <div
+                                    class="progress-bar"
+                                    style="width: {{ goal.progress_percent }}%;"
+                                ></div>
+                            </div>
+
+                            {% if goal.remaining > 0 %}
+                                <p class="text-muted small mb-0">
+                                    {{ goal.remaining }} more
+                                    {% if goal.remaining == 1 %}
+                                        record
+                                    {% else %}
+                                        records
+                                    {% endif %}
+                                    needed to reach this goal.
+                                </p>
+                            {% else %}
+                                <p class="small mb-0 text-success fw-semibold">
+                                    <i class="bi bi-check-circle me-1"
+                                       aria-hidden="true"></i>
+                                    Goal reached for this period!
+                                </p>
+                            {% endif %}
+
+                            <div class="d-flex flex-wrap gap-2 mt-3">
+                                <a
+                                    href="{{ url_for('main.edit_goal', goal_id=goal.id) }}"
+                                    class="btn btn-outline-primary btn-sm"
+                                >
+                                    <i class="bi bi-pencil me-1" aria-hidden="true"></i>
+                                    Edit
+                                </a>
+
+                                <form
+                                    method="POST"
+                                    action="{{ url_for('main.deactivate_goal', goal_id=goal.id) }}"
+                                    onsubmit="return confirm('Are you sure you want to deactivate this goal?');"
+                                >
+                                    <button
+                                        type="submit"
+                                        class="btn btn-outline-secondary btn-sm"
+                                    >
+                                        <i class="bi bi-pause-circle me-1"
+                                           aria-hidden="true"></i>
+                                        Deactivate
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="pet-card p-4 text-center">
+                <i class="bi bi-bullseye text-muted"
+                   style="font-size: 3rem;"
+                   aria-hidden="true"></i>
+
+                <h3 class="h5 section-title mt-3">
+                    No Care Goals Yet
+                </h3>
+
+                <p class="text-muted small mb-3">
+                    Create a goal to track how consistently you record your pets' care activities or wellness observations.
+                </p>
+
+                <a href="{{ url_for('main.add_goal') }}"
+                   class="btn btn-primary btn-sm">
+                    Create Your First Goal
+                </a>
+            </div>
+        {% endif %}
+    </section>
+
+    <!-- Reminder Overview -->
+    <section class="mb-5">
+        <div class="mb-3">
+            <h2 class="h4 section-title mb-2">Reminder Overview</h2>
+            <p class="text-muted mb-0">
+                Keep track of upcoming care tasks and reminders that still need attention.
+            </p>
+        </div>
+
+        <div class="row g-4">
+
+            <!-- Upcoming Reminders -->
+            <div class="col-lg-6">
+                <div class="pet-card h-100 p-4">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <i class="bi bi-calendar-check fs-4" aria-hidden="true"></i>
+                        <h3 class="h5 section-title mb-0">
+                            Upcoming Reminders
+                        </h3>
+                        <span class="badge rounded-pill bg-success ms-auto">
+                            {{ upcoming_reminders | length }}
+                        </span>
+                    </div>
+
+                    {% if upcoming_reminders %}
+                        <div class="d-flex flex-column gap-3">
+                            {% for reminder in upcoming_reminders %}
+                                <div class="border rounded-3 p-3">
+                                    <div class="d-flex justify-content-between align-items-start gap-2">
+                                        <div>
+                                            <h4 class="h6 section-title mb-1">
+                                                {{ reminder.title }}
+                                            </h4>
+                                            <p class="text-muted small mb-2">
+                                                {{ reminder.pet_name }}
+                                            </p>
+                                        </div>
+                                        <i class="bi bi-bell text-muted"
+                                           aria-hidden="true"></i>
+                                    </div>
+
+                                    <p class="small mb-1">
+                                        <i class="bi bi-calendar3 me-1"
+                                           aria-hidden="true"></i>
+                                        {{ reminder.due_date }}
+                                    </p>
+
+                                    <p class="small mb-1">
+                                        <i class="bi bi-clock me-1"
+                                           aria-hidden="true"></i>
+                                        {{ reminder.due_time }}
+                                    </p>
+
+                                    {% if reminder.category %}
+                                        <p class="small text-muted mb-1">
+                                            {{ reminder.category }}
+                                        </p>
+                                    {% endif %}
+
+                                    {% if reminder.description %}
+                                        <p class="small text-muted mb-0">
+                                            {{ reminder.description }}
+                                        </p>
+                                    {% endif %}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="bi bi-calendar-check text-muted"
+                               style="font-size: 3rem;"
+                               aria-hidden="true"></i>
+                            <p class="text-muted small mt-2 mb-0">
+                                No upcoming reminders for the selected pets.
+                            </p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Overdue Reminders -->
+            <div class="col-lg-6">
+                <div class="pet-card h-100 p-4">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <i class="bi bi-exclamation-circle fs-4"
+                           aria-hidden="true"></i>
+                        <h3 class="h5 section-title mb-0">
+                            Overdue Reminders
+                        </h3>
+                        <span class="badge rounded-pill bg-warning text-dark ms-auto">
+                            {{ overdue_reminders | length }}
+                        </span>
+                    </div>
+
+                    {% if overdue_reminders %}
+                        <div class="d-flex flex-column gap-3">
+                            {% for reminder in overdue_reminders %}
+                                <div class="border rounded-3 p-3">
+                                    <div class="d-flex justify-content-between align-items-start gap-2">
+                                        <div>
+                                            <h4 class="h6 section-title mb-1">
+                                                {{ reminder.title }}
+                                            </h4>
+                                            <p class="text-muted small mb-2">
+                                                {{ reminder.pet_name }}
+                                            </p>
+                                        </div>
+                                        <i class="bi bi-exclamation-circle text-warning"
+                                           aria-hidden="true"></i>
+                                    </div>
+
+                                    <p class="small mb-1">
+                                        <i class="bi bi-calendar3 me-1"
+                                           aria-hidden="true"></i>
+                                        Due {{ reminder.due_date }}
+                                    </p>
+
+                                    <p class="small mb-1">
+                                        <i class="bi bi-clock me-1"
+                                           aria-hidden="true"></i>
+                                        {{ reminder.due_time }}
+                                    </p>
+
+                                    {% if reminder.category %}
+                                        <p class="small text-muted mb-1">
+                                            {{ reminder.category }}
+                                        </p>
+                                    {% endif %}
+
+                                    {% if reminder.description %}
+                                        <p class="small text-muted mb-2">
+                                            {{ reminder.description }}
+                                        </p>
+                                    {% endif %}
+
+                                    <form
+                                        method="POST"
+                                        action="{{ url_for('main.dismiss_reminder', occurrence_id=reminder.id) }}"
+                                    >
+                                        {% for pet_id in selected_pet_ids %}
+                                            <input
+                                                type="hidden"
+                                                name="pet_ids"
+                                                value="{{ pet_id }}"
+                                            >
+                                        {% endfor %}
+
+                                        <input
+                                            type="hidden"
+                                            name="date_range"
+                                            value="{{ date_range }}"
+                                        >
+
+                                        <button
+                                            type="submit"
+                                            class="btn btn-outline-secondary btn-sm"
+                                        >
+                                            <i class="bi bi-eye-slash me-1"
+                                               aria-hidden="true"></i>
+                                            Dismiss
+                                        </button>
+                                    </form>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="bi bi-check-circle text-muted"
+                               style="font-size: 3rem;"
+                               aria-hidden="true"></i>
+                            <p class="text-muted small mt-2 mb-0">
+                                No overdue reminders for the selected pets.
+                            </p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+        </div>
+
+        <div class="mt-3">
+            <a href="{{ url_for('main.calendar') }}"
+               class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-calendar3 me-1" aria-hidden="true"></i>
+                View Care Calendar
+            </a>
+        </div>
+    </section>
+
+    <section class="mb-5">
+        <h2 class="h4 section-title mb-2">Care Activity Analytics</h2>
+        <p class="text-muted mb-3">
+            Explore the types of care activities recorded for your selected pets.
+        </p>
+
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <div class="pet-card h-100 p-4">
+                    <h3 class="h5 section-title mb-2">
+                        Activities by Category and Subcategory
+                    </h3>
+
+                    <p class="text-muted small mb-3">
+                        Each bar represents a care activity category. Colored segments show
+                        the number of records for each subcategory.
+                    </p>
+
+                    {% if activity_breakdown %}
+                        <div style="position: relative; height: 300px;">
+                            <canvas id="activity-breakdown-chart"></canvas>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="bi bi-bar-chart-line text-muted"
+                               style="font-size: 6rem;"
+                               aria-hidden="true"></i>
+                            <p class="text-muted small mt-2 mb-0">
+                                No care activities have been recorded for the selected pets and date range.
+                            </p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="pet-card h-100 p-4">
+                    <h3 class="h5 section-title mb-3">
+                        Activity Records Over Time
+                    </h3>
+
+                    {% if activity_trends %}
+                        <canvas id="activity-trends-chart"></canvas>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="bi bi-calendar3 text-muted"
+                               style="font-size: 6rem;"
+                               aria-hidden="true"></i>
+                            <p class="text-muted small mt-2 mb-0">
+                                No activity records are available for this date range.
+                            </p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="mb-5">
+        <h2 class="h4 section-title mb-2">Wellness Analytics</h2>
+        <p class="text-muted mb-3">
+            Explore the types of wellness observations recorded for your selected pets.
+        </p>
+
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <div class="pet-card h-100 p-4">
+                    <h3 class="h5 section-title mb-3">
+                        Observations by Category and Subcategory
+                    </h3>
+
+                    {% if observation_breakdown %}
+                        <div style="position: relative; height: 300px;">
+                            <canvas id="observation-breakdown-chart"></canvas>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="bi bi-heart-pulse text-muted"
+                               style="font-size: 6rem;"
+                               aria-hidden="true"></i>
+                            <p class="text-muted small mt-2 mb-0">
+                                No wellness observations have been recorded for the selected pets and date range.
+                            </p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="pet-card h-100 p-4">
+                    <h3 class="h5 section-title mb-3">
+                        Wellness Observations Over Time
+                    </h3>
+
+                    {% if observation_trends %}
+                        <div style="position: relative; height: 300px;">
+                            <canvas id="observation-trends-chart"></canvas>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="bi bi-calendar-heart text-muted"
+                               style="font-size: 6rem;"
+                               aria-hidden="true"></i>
+                            <p class="text-muted small mt-2 mb-0">
+                                No wellness observations are available for this date range.
+                            </p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="mb-5">
+        <h2 class="h4 section-title mb-2">Custom Measurement Trends</h2>
+        <p class="text-muted mb-4">
+            Explore changes in the measurements you record for your pets.
+            Measurements are filtered using the selected date range.
+        </p>
+
+        <h3 class="h5 section-title mb-3">Care Activity Measurements</h3>
+        <div id="activity-measurement-charts" class="row g-4 mb-4">
+            <div class="col-12">
+                <p class="text-muted mb-0">
+                    Measurement charts will appear here when data is available.
+                </p>
+            </div>
+        </div>
+
+        <h3 class="h5 section-title mb-3">Wellness Measurements</h3>
+        <div id="wellness-measurement-charts" class="row g-4">
+            <div class="col-12">
+                <p class="text-muted mb-0">
+                    Measurement charts will appear here when data is available.
+                </p>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<footer class="site-footer">
+    <div class="container">
+        <nav class="footer-navigation" aria-label="Footer navigation">
+            <a href="{{ url_for('main.home') }}" class="footer-link">
+                <i class="bi bi-house-door footer-icon" aria-hidden="true"></i>
+                Dashboard
+            </a>
+
+            <a href="{{ url_for('main.calendar') }}" class="footer-link">
+                <i class="bi bi-calendar3 footer-icon" aria-hidden="true"></i>
+                Care Calendar
+            </a>
+
+            <a href="{{ url_for('main.view_activities') }}" class="footer-link">
+                <i class="bi bi-clipboard2-check footer-icon" aria-hidden="true"></i>
+                Activity History
+            </a>
+
+            <a href="{{ url_for('main.view_observations') }}" class="footer-link">
+                <i class="bi bi-journal-medical footer-icon" aria-hidden="true"></i>
+                Wellness Journal
+            </a>
+
+            <a href="{{ url_for('main.analytics') }}" class="footer-link">
+                <i class="bi bi-graph-up footer-icon" aria-hidden="true"></i>
+                Analytics
+            </a>
+        </nav>
+
+        <p class="footer-copyright">
+            &copy; 2026 Pet Care & Wellness Tracker
+        </p>
+    </div>
+</footer>
+
+<script id="activity-breakdown-data" type="application/json">
+    {{ activity_breakdown | tojson }}
+</script>
+
+<script id="activity-trends-data" type="application/json">
+    {{ activity_trends | tojson }}
+</script>
+
+<script id="observation-breakdown-data" type="application/json">
+    {{ observation_breakdown | tojson }}
+</script>
+
+<script id="observation-trends-data" type="application/json">
+    {{ observation_trends | tojson }}
+</script>
+
+<script id="measurement-history-data" type="application/json">
+    {{ measurement_history | tojson }}
+</script>
+
+<script id="analytics-trend-settings" type="application/json">
+    {
+        "interval": {{ trend_interval | tojson }},
+        "dateRange": {{ date_range | tojson }},
+        "startDate": {{ start_date | tojson }},
+        "endDate": {{ end_date | tojson }}
+    }
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ url_for('static', filename='js/analytics.js') }}"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>

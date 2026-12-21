@@ -65,11 +65,72 @@
                 </div>
 
                 <div class="mb-3">
+                    <label for="subcategory" class="form-label">Observation Subcategory</label>
+                    <select class="form-select" id="subcategory" name="subcategory" disabled>
+                        <option value="">Select a category first</option>
+                    </select>
+                    <div class="form-text">
+                        Optionally choose a more specific type of observation.
+                    </div>
+                </div>
+
+                <div class="mb-3" id="new-subcategory-section" hidden>
+                    <label for="new_subcategory" class="form-label">
+                        Create New Subcategory
+                    </label>
+                    <input
+                        type="text"
+                        class="form-control"
+                        id="new_subcategory"
+                        name="new_subcategory"
+                        maxlength="100"
+                        placeholder="Enter a new subcategory"
+                    >
+                    <div class="form-text">
+                        Your custom subcategory will be saved for future wellness observations in this category across your pets.
+                        If you regularly record the same type of observation, consider reusing an existing subcategory to keep your records consistent.
+                    </div>
+                </div>
+
+                <div class="mb-3">
                     <label for="title" class="form-label">Observation Title</label>
-                    <input type="text" class="form-control"
-                           id="title" name="title"
-                           maxlength="100"
-                           placeholder="e.g., Changes in Appetite">
+                    <input
+                        type="text"
+                        class="form-control"
+                        id="title"
+                        name="title"
+                        list="saved-observation-titles"
+                        maxlength="100"
+                        placeholder="e.g., Changes in Appetite"
+                    >
+                    <datalist id="saved-observation-titles"></datalist>
+                    <div class="form-text">
+                        Choose a previously used title or enter a new one.
+                    </div>
+                </div>
+
+                <div id="measurements-section" class="mb-4">
+                    <h3 class="h5 section-title mb-2">Measurements</h3>
+                    <p class="form-text">
+                        Optionally record numerical values or ratings related to this observation.
+                    </p>
+
+                    <div id="measurement-entries"></div>
+
+                    <button type="button" id="add-measurement"
+                            class="btn btn-outline-primary btn-sm">
+                        Add Measurement
+                    </button>
+
+                    <a href="{{ url_for('main.add_measurement_definition', return_to='observation') }}"
+                       class="btn btn-outline-secondary btn-sm ms-2">
+                       Create New Measurement
+                    </a>
+
+                    <a href="{{ url_for('main.manage_measurements', return_to='observation') }}"
+                       class="btn btn-outline-secondary btn-sm ms-2">
+                       Edit Measurements
+                    </a>
                 </div>
 
                 <div class="mb-3">
@@ -116,6 +177,22 @@
 
 <script id="pet-categories" type="application/json">
     {{ pet_categories | tojson }}
+</script>
+
+<script id="saved-titles" type="application/json">
+    {{ saved_titles | tojson }}
+</script>
+
+<script id="subcategory-options" type="application/json">
+    {{ subcategory_options | tojson }}
+</script>
+
+<script id="categories-with-predefined-subcategories" type="application/json">
+    {{ categories_with_predefined_subcategories | tojson }}
+</script>
+
+<script id="measurement-definitions" type="application/json">
+    {{ measurement_definitions | tojson }}
 </script>
 
 <script src="{{ url_for('static', filename='js/observation-form.js') }}"></script>

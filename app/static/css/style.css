@@ -166,9 +166,29 @@ main {
     border-color: var(--green);
 }
 
-.btn-outline-primary:hover {
-    background-color: var(--green);
+.btn.btn-outline-primary {
+    color: var(--green-dark);
     border-color: var(--green);
+}
+
+.btn.btn-outline-primary:hover,
+.btn.btn-outline-primary:focus,
+.btn.btn-outline-primary:active {
+    background-color: var(--green) !important;
+    border-color: var(--green) !important;
+    color: white !important;
+    text-decoration: none;
+}
+
+a.btn.btn-outline-secondary {
+    text-decoration: none;
+}
+
+.btn.btn-outline-secondary:hover,
+.btn.btn-outline-secondary:focus,
+.btn.btn-outline-secondary:active {
+    color: white !important;
+    text-decoration: none !important;
 }
 
 .pet-card {

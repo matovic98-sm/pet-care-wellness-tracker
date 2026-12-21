@@ -66,12 +66,36 @@
                 </div>
 
                 <div class="mb-3">
+                    <label for="subcategory" class="form-label">Observation Subcategory</label>
+                    <select class="form-select" id="subcategory" name="subcategory">
+                        <option value="">Select a subcategory (optional)</option>
+                    </select>
+                    <div class="form-text">
+                        Choose a more specific type of wellness observation, if applicable.
+                    </div>
+                </div>
+
+                <div class="mb-3">
                     <label for="title" class="form-label">Observation Title</label>
                     <input type="text" class="form-control"
                            id="title" name="title"
                            value="{{ observation.title or '' }}"
                            maxlength="100"
                            placeholder="e.g., Changes in Appetite">
+                </div>
+
+                <div id="measurements-section" class="mb-4">
+                    <h3 class="h5 section-title mb-2">Measurements</h3>
+                    <p class="form-text">
+                        Update existing measurements or add new ones to this observation.
+                    </p>
+
+                    <div id="measurement-entries"></div>
+
+                    <button type="button" id="add-measurement"
+                            class="btn btn-outline-primary btn-sm">
+                        Add Another Measurement
+                    </button>
                 </div>
 
                 <div class="mb-3">
@@ -115,6 +139,24 @@
     </div>
 
 </main>
+
+<script id="subcategory-options" type="application/json">
+    {{ subcategory_options | tojson }}
+</script>
+
+<script id="existing-subcategory" type="application/json">
+    {{ observation.subcategory | tojson }}
+</script>
+
+<script id="existing-measurements" type="application/json">
+    {{ existing_measurements | tojson }}
+</script>
+
+<script id="measurement-definitions" type="application/json">
+    {{ measurement_definitions | tojson }}
+</script>
+
+<script src="{{ url_for('static', filename='js/edit-observation-form.js') }}"></script>
 
 </body>
 </html>
