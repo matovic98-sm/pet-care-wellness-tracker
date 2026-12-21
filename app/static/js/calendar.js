@@ -13,7 +13,7 @@ document.addEventListener("DOMContentLoaded", function () {
     );
 
     const pets = JSON.parse(
-    document.getElementById("calendar-pets").textContent
+        document.getElementById("calendar-pets").textContent
     );
 
     const petColors = [
@@ -114,6 +114,14 @@ document.addEventListener("DOMContentLoaded", function () {
         return `${year}-${monthString}-${dayString}`;
     }
 
+    function getCalendarEventLabel(event) {
+        if (event.event_category === "reminder") {
+            return event.title || "Reminder";
+        }
+
+        return event.subcategory || event.event_type || event.title || "Entry";
+    }
+
     function renderCalendar() {
         const firstDay = new Date(displayedYear, displayedMonth, 1).getDay();
         const daysInMonth = new Date(
@@ -176,9 +184,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     label.className =
                         `calendar-event-label ${event.event_category}`;
 
-                    const eventLabel = event.event_category === "reminder"
-                        ? event.title
-                        : event.event_type;
+                    const eventLabel = getCalendarEventLabel(event);
 
                     label.title = Number(event.is_important) === 1
                         ? `Important: ${eventLabel} - ${event.pet_name}`
@@ -200,14 +206,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
                     const category = document.createElement("span");
                     category.className = "calendar-event-category";
-
-                    category.textContent = event.event_category === "reminder"
-                        ? event.title
-                        : event.event_type;
+                    category.textContent = eventLabel;
 
                     label.appendChild(category);
                     labels.appendChild(label);
-        });
+                });
 
                 if (currentEvents.length > 2) {
                     const more = document.createElement("span");
@@ -423,6 +426,24 @@ document.addEventListener("DOMContentLoaded", function () {
             eventCard.appendChild(titleRow);
             eventCard.appendChild(petName);
             eventCard.appendChild(eventType);
+
+            if (
+                event.event_category !== "reminder" &&
+                event.event_type
+            ) {
+                const category = document.createElement("p");
+                category.textContent = `Category: ${event.event_type}`;
+                eventCard.appendChild(category);
+            }
+
+            if (
+                event.event_category !== "reminder" &&
+                event.subcategory
+            ) {
+                const subcategory = document.createElement("p");
+                subcategory.textContent = `Subcategory: ${event.subcategory}`;
+                eventCard.appendChild(subcategory);
+            }
 
             if (event.event_category === "reminder") {
                 const reminderDetails = document.createElement("p");

@@ -63,15 +63,70 @@
                 </div>
 
                 <div class="mb-3">
+                    <label for="subcategory" class="form-label">Activity Subcategory</label>
+                    <select class="form-select" id="subcategory" name="subcategory" disabled>
+                        <option value="">Select a category first</option>
+                    </select>
+                    <div class="form-text">
+                        Optionally choose a more specific type of activity.
+                    </div>
+                </div>
+
+                <div class="mb-3" id="new-subcategory-section" hidden>
+                    <label for="new_subcategory" class="form-label">
+                        Create New Subcategory
+                    </label>
+                    <input
+                        type="text"
+                        class="form-control"
+                        id="new_subcategory"
+                        name="new_subcategory"
+                        maxlength="100"
+                        placeholder="Enter a new subcategory"
+                    >
+                    <div class="form-text">
+                        Your custom subcategory will be saved for future care activities in this category across your pets.
+                        If you regularly record the same type of activity, consider reusing an existing subcategory to keep your records consistent.
+                    </div>
+                </div>
+
+                <div class="mb-3">
                     <label for="title" class="form-label">Activity Title</label>
                     <input
                         type="text"
                         class="form-control"
                         id="title"
                         name="title"
+                        list="saved-activity-titles"
                         maxlength="100"
-                        placeholder="e.g., Morning Feeding"           
+                        placeholder="e.g., Morning Feeding"
                     >
+                    <datalist id="saved-activity-titles"></datalist>
+                    <div class="form-text">
+                        Choose a previously used title or enter a new one.
+                    </div>
+                </div>
+
+                <div class="mb-4" id="measurements-section">
+                    <h3 class="h6 section-title">Measurements</h3>
+                    <p class="form-text">
+                        Optionally record measurements related to this activity.
+                    </p>
+
+                    <div id="measurement-entries"></div>
+
+                    <button type="button" class="btn btn-outline-primary btn-sm"
+                        id="add-measurement">
+                        + Add Measurement
+                    </button>
+                    <a href="{{ url_for('main.add_measurement_definition') }}"
+                        class="btn btn-outline-secondary btn-sm ms-2">
+                        Create New Measurement
+                    </a>
+                    <a href="{{ url_for('main.manage_measurements', return_to='activity') }}"
+                        class="btn btn-outline-secondary btn-sm ms-2">
+                        Edit Measurements
+                    </a>
                 </div>
 
                 <div class="mb-3">
@@ -114,6 +169,22 @@
 
 <script id="pet-categories" type="application/json">
     {{ pet_categories | tojson }}
+</script>
+
+<script id="saved-titles" type="application/json">
+    {{ saved_titles | tojson }}
+</script>
+
+<script id="subcategory-options" type="application/json">
+    {{ subcategory_options | tojson }}
+</script>
+
+<script id="categories-with-predefined-subcategories" type="application/json">
+    {{ categories_with_predefined_subcategories | tojson }}
+</script>
+
+<script id="measurement-definitions" type="application/json">
+    {{ measurement_definitions | tojson }}
 </script>
 
 <script src="{{ url_for('static', filename='js/activity-form.js') }}"></script>

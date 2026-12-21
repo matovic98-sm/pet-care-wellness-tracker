@@ -67,7 +67,7 @@ def test_user_can_edit_pet(app, client):
             "breed": "Beagle",
             "age": "5",
             "weight": "27",
-            "weight_unit": "lbs",
+            "weight_unit": "kg",
             "tracking_categories": [
                 "Feeding & Nutrition",
                 "Exercise & Activity",
@@ -80,11 +80,11 @@ def test_user_can_edit_pet(app, client):
 
     with sqlite3.connect(app.config["DATABASE"]) as connection:
         pet = connection.execute(
-            "SELECT name, age, weight FROM pets WHERE id = ?",
+            "SELECT name, age, weight, weight_unit FROM pets WHERE id = ?",
             (pet_id,),
         ).fetchone()
 
-    assert pet == ("Milo Updated", 5.0, 27.0)
+    assert pet == ("Milo Updated", 5.0, 25.0, "lbs")
 
 
 def test_user_can_delete_pet(app, client):
@@ -152,7 +152,7 @@ def test_user_cannot_edit_another_users_pet(app, client):
             "breed": "Beagle",
             "age": "5",
             "weight": "27",
-            "weight_unit": "lbs",
+            "weight_unit": "kg",
             "tracking_categories": ["Feeding & Nutrition"],
         },
         follow_redirects=True,

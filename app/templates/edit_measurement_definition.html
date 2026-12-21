@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Measurement | Pet Care & Wellness Tracker</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<nav class="navbar navbar-dark">
+    <div class="container">
+        <a class="navbar-brand" href="{{ url_for('main.home') }}">
+            <span class="brand-paw">🐾</span> Pet Care & Wellness Tracker
+        </a>
+        <a href="{{ url_for('main.manage_measurements') }}"
+           class="btn btn-nav btn-sm">
+            Back to Measurements
+        </a>
+    </div>
+</nav>
+
+<main class="container py-5">
+
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"
+                        aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="mb-4">
+        <h1 class="page-heading mb-2">Edit Measurement</h1>
+        <p class="section-subtitle">
+            Update the measurement details or change where it can be used.
+            Existing records will retain their original measurement values.
+        </p>
+    </div>
+
+    <div class="card section-card">
+        <div class="card-header">
+            <h2 class="h5 section-title mb-1">Measurement Details</h2>
+            <p class="section-subtitle small mb-0">
+                Changes to the measurement name, type, or unit create a new version.
+            </p>
+        </div>
+
+        <div class="card-body">
+            <form method="POST"
+                  action="{{ url_for(
+                      'main.edit_measurement_definition',
+                      definition_id=definition.id
+                  ) }}">
+
+                <div class="mb-3">
+                    <label for="name" class="form-label">Measurement Name</label>
+                    <input
+                        type="text"
+                        class="form-control"
+                        id="name"
+                        name="name"
+                        maxlength="100"
+                        value="{{ name }}"
+                        required
+                    >
+                </div>
+
+                <div class="mb-3">
+                    <label for="measurement_type" class="form-label">
+                        Measurement Type
+                    </label>
+                    <select class="form-select" id="measurement_type"
+                        name="measurement_type" required>
+                        <option value="numeric"
+                            {% if measurement_type == 'numeric' %}selected{% endif %}>
+                            Numerical
+                        </option>
+                        <option value="rating"
+                            {% if measurement_type == 'rating' %}selected{% endif %}>
+                            Five-point rating
+                        </option>
+                    </select>
+                </div>
+
+                <hr>
+
+                <div class="mb-3">
+                    <h3 class="h6 section-title">Measurement Availability</h3>
+                    <p class="form-text">
+                        Select the types of records where this measurement can be used.
+                    </p>
+
+                    <div class="form-check">
+                        <input
+                            class="form-check-input record-type-checkbox"
+                            type="checkbox"
+                            id="record-activity"
+                            name="record_types"
+                            value="activity"
+                            {% if 'activity' in selected_record_types %}checked{% endif %}
+                        >
+                        <label class="form-check-label" for="record-activity">
+                            Care Activities
+                        </label>
+                    </div>
+
+                    <div class="form-check">
+                        <input
+                            class="form-check-input record-type-checkbox"
+                            type="checkbox"
+                            id="record-observation"
+                            name="record_types"
+                            value="observation"
+                            {% if 'observation' in selected_record_types %}checked{% endif %}
+                        >
+                        <label class="form-check-label" for="record-observation">
+                            Wellness Observations
+                        </label>
+                    </div>
+                </div>
+
+                <div class="mb-3 applicability-category-group"
+                     id="activity-categories-group" hidden>
+                    <h3 class="h6 section-title">Care Activity Categories</h3>
+                    <p class="form-text">
+                        Choose one or more categories where this measurement applies.
+                    </p>
+
+                    <div class="row">
+                        {% for category in available_categories %}
+                            <div class="col-md-6 mb-2">
+                                <div class="form-check">
+                                    <input
+                                        class="form-check-input"
+                                        type="checkbox"
+                                        id="activity-category-{{ loop.index }}"
+                                        name="activity_categories"
+                                        value="{{ category }}"
+                                        {% if category in selected_activity_categories %}checked{% endif %}
+                                    >
+                                    <label class="form-check-label"
+                                           for="activity-category-{{ loop.index }}">
+                                        {{ category }}
+                                    </label>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="mb-3 applicability-category-group"
+                     id="observation-categories-group" hidden>
+                    <h3 class="h6 section-title">Wellness Observation Categories</h3>
+                    <p class="form-text">
+                        Choose one or more categories where this measurement applies.
+                    </p>
+
+                    <div class="row">
+                        {% for category in available_categories %}
+                            <div class="col-md-6 mb-2">
+                                <div class="form-check">
+                                    <input
+                                        class="form-check-input"
+                                        type="checkbox"
+                                        id="observation-category-{{ loop.index }}"
+                                        name="observation_categories"
+                                        value="{{ category }}"
+                                        {% if category in selected_observation_categories %}checked{% endif %}
+                                    >
+                                    <label class="form-check-label"
+                                           for="observation-category-{{ loop.index }}">
+                                        {{ category }}
+                                    </label>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="mb-3" id="unit-container">
+                    <label for="unit" class="form-label">Unit (Optional)</label>
+                    <input
+                        type="text"
+                        class="form-control"
+                        id="unit"
+                        name="unit"
+                        maxlength="30"
+                        placeholder="e.g., minutes, cups, lbs"
+                        value="{{ unit or '' }}"
+                    >
+                    <div class="form-text">
+                        You can leave this blank if the measurement has no unit.
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-primary px-4">
+                        Save Changes
+                    </button>
+
+                    <a href="{{ url_for('main.manage_measurements') }}"
+                       class="btn btn-outline-secondary">
+                        Cancel
+                    </a>
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='js/measurement-definitions.js') }}"></script>
+
+</body>
+</html>

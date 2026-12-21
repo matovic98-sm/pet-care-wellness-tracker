@@ -120,6 +120,16 @@
                     </p>
                 </a>
             </div>
+
+            <div class="col-12">
+                <a href="{{ url_for('main.analytics') }}" class="quick-action">
+                    <span class="action-icon">📊</span>
+                    <span class="action-title">Pet Care Analytics</span>
+                    <p class="action-description">
+                        Explore patterns in your pets' care routines, wellness observations, and recorded measurements.
+                    </p>
+                </a>
+            </div>
         </div>
     </section>
 
@@ -182,8 +192,8 @@
 
                                 <p class="mb-0">
                                     <strong>Weight:</strong>
-                                    {% if pet['weight'] is not none %}
-                                        {{ pet['weight'] }} {{ pet['weight_unit'] }}
+                                    {% if pet['current_weight'] is not none %}
+                                        {{ pet['current_weight'] }} {{ pet['current_weight_unit'] }}
                                     {% else %}
                                         Not provided
                                     {% endif %}
@@ -438,6 +448,11 @@
             <a href="{{ url_for('main.view_observations') }}" class="footer-link">
                 <i class="bi bi-journal-medical footer-icon" aria-hidden="true"></i>
                 Wellness Journal
+            </a>
+
+            <a href="{{ url_for('main.analytics') }}" class="footer-link">
+                <i class="bi bi-graph-up footer-icon" aria-hidden="true"></i>
+                Analytics
             </a>
         </nav>
 
